@@ -1,0 +1,188 @@
+Tôi đã kiểm tra các tệp thực tế trong phiên làm việc và xác định được hai mốc quan trọng:
+
+- Baseline v1.1.2: archive SHA-256 `54f8755e2661b72e87208d9369ff0c2a2331f905cc84669061158c4ebb3c1614`.
+- Research candidate v1.1.2 hiện có: SHA-256 `7ba8f96b8bfa82a16c930718141a33c8e4f2ccca98ee06a17f11a0137f9fb3a0`.
+
+Tôi sẽ không sửa trực tiếp hai archive này. Các tệp v1.0.10 được tải lên cũng là một nhánh riêng, không tự động được xem là baseline thay thế. Bước tiếp theo là kiểm tra mã nguồn v1.1.2, sau đó tạo candidate mới riêng và thực thi các test có thể kiểm chứng.
+
+**C00 đã được xác minh bằng chạy thực tế.** Release bundle chứa đúng research candidate có SHA-256 trùng với manifest; tôi cũng chạy toàn bộ test suite trên Python 3.13.5:
+
+<badge color="success">134 passed</badge>
+
+```text
+pytest -q
+134 passed in 12.65s
+```
+
+Điều này xác nhận candidate hiện tại có một implementation Sparse Exact Simplex và Farkas, cùng các test đã có. Tuy nhiên, `134 passed` chưa chứng minh toàn bộ ma trận kiểm thử chuyên sâu đều đã được thực hiện. Tôi đang tách một bản candidate làm việc mới để bổ sung các test còn thiếu, kiểm tra verifier độc lập và rà soát các đường densification.
+
+Candidate làm việc mới đã được tạo tại một thư mục riêng. Trong quá trình bổ sung test, tôi phát hiện và sửa ba điểm có thể ảnh hưởng đến độ tin cậy:
+
+- Chặn `bool` bị diễn giải thành hệ số số nguyên trong đầu vào exact.
+- Không âm thầm ép khóa cột sparse như `0.5` hoặc `"1"` thành chỉ số nguyên.
+- Tích hợp không còn tự gắn `certificate_verified=True`; nó gọi verifier độc lập và trả trạng thái bị từ chối nếu verifier không chấp nhận chứng chỉ.
+
+Tôi đã bổ sung **63 test case mới**. Kết quả chạy toàn bộ candidate sau các sửa đổi:
+
+<badge color="success">197 passed</badge>
+
+```text
+pytest -q
+197 passed in 16.20s
+```
+
+Các test mới cũng đã bao gồm kiểm tra CSR không được gọi `toarray()`, kiểm tra mutation của Farkas, kiểm tra equality, RHS âm, phân số lớn và xác minh rằng verifier không gọi lại solver.
+
+## 1. Kết quả thực hiện A → B → C → D
+
+<box border radius="lg" padding={3} gap={3}>
+  <row align="center" justify="between">
+    **Nghiệm thu candidate**
+    <badge color="success">Đạt kiểm thử hiện tại</badge>
+  </row>
+  <grid columns={2} gap={3}>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>197/197</title>
+      <text color="secondary" size="xs">Test toàn bộ candidate</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>63/63</title>
+      <text color="secondary" size="xs">Test chuyên sâu bổ sung</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" tabularNums>91%</title>
+      <text color="secondary" size="xs">Coverage sparse_exact.py</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" color="success">PASS</title>
+      <text color="secondary" size="xs">Wheel build và isolated smoke test</text>
+    </grid-item>
+  </grid>
+  <divider color="subtle"/>
+  | Hạng mục | Kết quả |
+  |---|---|
+  | A — Pytest chuyên sâu | <badge color="success">PASS</badge> |
+  | B — Sinh và xác minh Farkas | <badge color="success">PASS</badge> |
+  | C — Sparse behavior và CSR | <badge color="success">PASS</badge> |
+  | D — Audit source và integration | <badge color="success">Đã thực hiện</badge> |
+  | ZIP integrity và chạy lại từ ZIP | <badge color="success">PASS</badge> |
+  | Giữ nguyên baseline | <badge color="success">Đã xác minh hash</badge> |
+</box>
+
+### A — Bộ test chuyên sâu
+
+Đã bổ sung `tests/test_sparse_exact_deep.py`, gồm 63 test instances mới thuộc các nhóm:
+
+- Exact rational, phân số lớn, từ chối float/bool.
+- LP optimal, infeasible, unbounded, equality và nghiệm tối ưu không duy nhất.
+- Degenerate pivot, tie-breaking, Bland rule, pivot limit.
+- Phase I, artificial variables, RHS âm, hàng phụ thuộc.
+- Farkas certificate với mixed senses, equality multiplier, JSON roundtrip.
+- Mutation, malformed payload, sai dấu, sai kích thước.
+- CSR densification guard và stress 500 biến.
+- Integration và kiểm tra verifier độc lập.
+
+### B — Kiểm chứng Farkas
+
+Công thức chuyển multiplier từ Phase I trong implementation:
+
+\[
+y_i=-s_i\pi_i,
+\]
+
+trong đó \(s_i\) là dấu chuẩn hóa RHS của hàng gốc và \(\pi\) là tổ hợp tuyến tính của các hàng gốc được theo dõi qua ma trận biến đổi hàng.
+
+Certificate được kiểm tra bằng các điều kiện exact:
+
+\[
+A^\top y\geq0,\qquad b^\top y<0.
+\]
+
+Đã sửa integration để không tự khẳng định certificate đã được xác minh. Verifier độc lập phải thực sự chấp nhận thì `certificate_verified` mới là `True`.
+
+### C — Sparse behavior
+
+- Solver lưu hàng và phép biến đổi hàng dưới dạng sparse dictionaries.
+- Test CSR cấm gọi `toarray()` trên đường tích hợp.
+- Kiểm tra input nnz, max row nnz và max transformation nnz.
+- Có stress test 500 biến.
+
+### D — Audit và các giới hạn còn lại
+
+Đã phát hiện và ghi nhận rõ bốn giới hạn quan trọng:
+
+1. Farkas schema v1 vẫn lưu ma trận \(A\) dạng dense trong JSON. Solver sparse nhưng certificate có thể có kích thước \(O(mn)\).
+2. Graph-LP reconstruction vẫn chưa hỗ trợ equality rows ở ranh giới tích hợp; standalone solver hỗ trợ.
+3. Unboundedness hiện báo `exact_lp_unbounded`, chưa có portable ray certificate.
+4. Chưa có benchmark so sánh định lượng với dense simplex/HiGHS trên cùng bộ dữ liệu.
+
+Coverage toàn bộ suite đã thử nhưng vượt giới hạn chạy 120 giây; tôi không tính lần đó là PASS. Coverage có thể xác nhận hiện tại là kết quả chạy có mục tiêu: `sparse_exact.py` đạt 91%, toàn module `independent_verifier.py` đạt 32% (module còn chứa các nhánh graph-certificate không thuộc bộ test Farkas này).
+
+## 2. Các artifact đã tạo và kiểm tra
+
+<box border radius="lg" padding={3} gap={3}>
+  <row align="center" gap={2}>
+    <icon name="file-archive" size="xl"/>
+    **Research candidate ZIP**
+    <spacer/>
+    <badge color="success">Đã kiểm tra ZIP</badge>
+  </row>
+  [Tải Thesis01 v1.1.2 Sparse Farkas Research Candidate](sandbox:/mnt/data/Thesis01_v1.1.2_sparse_farkas_research_candidate.zip)
+
+  <text color="secondary" size="xs">101 entries · SHA-256: `36ef608f02b93201401a6d3da62bdbd061da5491685e08966c90563e37b83c07`</text>
+  <divider color="subtle"/>
+  <row align="center" gap={2}>
+    <icon name="package" size="xl"/>
+    **Python wheel**
+    <spacer/>
+    <badge color="success">Isolated install PASS</badge>
+  </row>
+  [Tải wheel v1.1.2 candidate](sandbox:/mnt/data/Thesis01_v1.1.2_sparse_farkas_candidate_work/dist/thesis01_inverse_cactus_median-1.1.2-py3-none-any.whl)
+
+  <text color="secondary" size="xs">SHA-256: `de736c3c4fad100c1a9e4a9b72953f95bcdcb5ccd3daedd81f008b741ee5e5ad`</text>
+  <divider color="subtle"/>
+  <row align="center" gap={2}>
+    <icon name="file-text" size="xl"/>
+    **Báo cáo xác minh**
+  </row>
+  [Đọc CANDIDATE_VALIDATION_SPARSE_FARKAS.md](sandbox:/mnt/data/Thesis01_v1.1.2_sparse_farkas_candidate_work/CANDIDATE_VALIDATION_SPARSE_FARKAS.md)
+
+  [Đọc ma trận kiểm thử chuyên sâu](sandbox:/mnt/data/Thesis01_v1.1.2_sparse_farkas_candidate_work/docs/SPARSE_EXACT_FARKAS_DEEP_TEST_MATRIX.md)
+
+  [Đọc coverage report](sandbox:/mnt/data/thesis01_sparse_farkas_candidate_coverage.txt)
+
+  [Tải SHA256SUMS](sandbox:/mnt/data/Thesis01_v1.1.2_sparse_farkas_SHA256SUMS.txt)
+</box>
+
+Tôi đã giải nén chính candidate ZIP vừa tạo và chạy lại toàn bộ suite:
+
+```text
+ZIP_INTEGRITY_PASS
+197 passed in 16.00s
+```
+
+## 3. Xác nhận bảo toàn baseline
+
+| Artifact | SHA-256 sau công việc |
+|---|---|
+| Release bundle v1.1.2 | `54f8755e2661b72e87208d9369ff0c2a2331f905cc84669061158c4ebb3c1614` |
+| Research candidate v1.1.2 ban đầu | `7ba8f96b8bfa82a16c930718141a33c8e4f2ccca98ee06a17f11a0137f9fb3a0` |
+
+Hash vẫn trùng với giá trị đã xác minh ban đầu và manifest bên trong release bundle. Không có sửa đổi trực tiếp vào baseline. Candidate mới vẫn mang metadata package version `1.1.2`; đây là nhánh nghiên cứu riêng, chưa phải bản phát hành chính thức.
+
+---
+
+## 4. Chọn hướng tiếp tục
+
+{@body const [next,setNext] = DIL.useState("sparse_cert")}
+<box border radius="lg" padding={3} gap={3}>
+  **Sau khi hoàn tất bộ kiểm thử, bạn muốn ưu tiên gì?**
+  <radio-group direction="col" value={next} onChange={setNext}>
+    <radio value="sparse_cert">A — Thiết kế Farkas Certificate dạng sparse để tránh payload \(O(mn)\).</radio>
+    <radio value="unbounded">B — Bổ sung Unbounded Ray Certificate và verifier độc lập.</radio>
+    <radio value="benchmark">C — Benchmark sâu: dense vs sparse, fill-in, RAM, bit complexity, thời gian.</radio>
+    <radio value="all">D — Thực hiện tuần tự A → B → C, sau đó audit lại toàn bộ candidate.</radio>
+    <radio value="review">E — Dừng sửa code, lập báo cáo nghiệm thu Level A+B để tôi duyệt trước.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn("Tiếp tục Thesis01, chọn "+next+". Làm trên candidate riêng, baseline v1.1.2 bất biến. Phải chạy test và cung cấp artifact, hash, log thực tế; không tuyên bố hoàn thành khi chưa có bằng chứng.")}>Gửi lựa chọn</button>
+</box>

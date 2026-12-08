@@ -1,0 +1,107 @@
+Đã chuyển sang **Gói 7.2 — Xây dựng bộ dữ liệu theo họ đồ thị**. Tôi sẽ ưu tiên hoàn thành sản phẩm và đạt tiêu chí nghiệm thu, không mở rộng sang các nghiên cứu ngoài phạm vi.
+
+Tôi giữ cách làm như Gói 7.1: tạo dữ liệu có seed và cấu hình tái lập, kiểm tra cấu trúc cactus, ghi nhận kích thước và đặc trưng từng ca, lưu manifest/hash, chạy kiểm tra hồi quy. Ca nào không đáp ứng điều kiện sinh dữ liệu hoặc kiểm chứng được sẽ ghi `CUT`/`NOT CERTIFIED`, tuyệt đối không tính PASS.
+
+Đã tạo được bộ dữ liệu đầu tiên:
+
+- **45 đồ thị**: 7 họ cấu trúc chính, mỗi họ 5 kích thước, cộng 10 trường hợp biên/cực đoan.
+- **89 bài toán**: 45 trường hợp có nghiệm khả thi được xây dựng sẵn; 44 trường hợp cố định trọng số khiến đỉnh đích không phải median.
+- Các đồ thị đều vượt kiểm tra cấu trúc cactus và điều kiện độ dài cạnh dương, hữu hạn.
+- Dùng seed chính `20261123`; từng topology và instance có seed riêng.
+
+Lưu ý: đây là kiểm chứng cấu trúc và tính chất của dữ liệu được xây dựng, chưa phải 89 chứng nhận LP exact. Tôi đang bổ sung kiểm thử độc lập và kiểm tra khả năng tái lập trước khi chốt trạng thái Gói 7.2.
+
+<row align="center" gap={2}>
+  <badge color="success" size="lg">GÓI 7.2 — PASS</badge>
+  <text color="secondary" size="xs">Candidate 1 · 23/11/2026</text>
+</row>
+
+## 1. Kết quả nghiệm thu
+
+<box border radius="lg" padding={3} gap={3}>
+  <grid columns={2} gap={3}>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>45</title>
+      <text color="secondary" size="xs">Đồ thị đã tạo</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>89</title>
+      <text color="secondary" size="xs">Bài toán dữ liệu</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>10/10</title>
+      <text color="secondary" size="xs">Test tích hợp cục bộ</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>7/7</title>
+      <text color="secondary" size="xs">Test từ ZIP đã giải nén</text>
+    </grid-item>
+  </grid>
+  <divider color="subtle"/>
+  | Cổng kiểm tra | Kết quả |
+  |---|---:|
+  | Cấu trúc cactus | 45/45 PASS |
+  | Core input validation | 89/89 PASS |
+  | Nghiệm khả thi được dựng sẵn | 45/45 |
+  | Trường hợp cố định không phải median | 44/44 |
+  | Exact Fraction oracle, n ≤ 50 | 37/37 |
+  | Manifest | 10/10 hash khớp |
+  | ZIP integrity | PASS |
+  | Syntax compilation | PASS |
+</box>
+
+### Phân bố dữ liệu
+
+| Họ đồ thị | Số topology |
+|---|---:|
+| Path và tree-like cactus | 5 |
+| Single cycle | 5 |
+| Bridge bouquet | 5 |
+| Cycle bouquet | 5 |
+| Chain of cycles | 5 |
+| Branching cactus | 5 |
+| Mixed cactus | 5 |
+| Trường hợp biên và cực đoan | 10 |
+| **Tổng** | **45** |
+
+Mỗi họ chính có kích thước \(n \in \{25,50,100,200,400\}\).
+
+**Ranh giới nghiệm thu:** Gói 7.2 PASS về xây dựng, tái lập và kiểm tra cấu trúc dữ liệu. Chưa chạy production solver trên cả 89 instance và chưa cấp 89 LP certificates. 37/37 exact oracle chỉ xác nhận phân loại median/bounds trên tập con nhỏ, không phải chứng nhận tối ưu LP.
+
+## 2. Sản phẩm đã lưu
+
+<box border radius="lg" padding={3} gap={3}>
+  **Thesis01 — Gói 7.2 Dataset Candidate 1**
+
+  <title size="xl" color="success">176 KB</title>
+  <text color="secondary" size="xs">ZIP · 11 thành viên · manifest 10 mục</text>
+  [Tải toàn bộ bộ dữ liệu Gói 7.2](sandbox:/mnt/data/Thesis01_Goi7_2_Dataset_Candidate_1.zip)
+
+  <text color="secondary" size="xs">SHA-256</text>
+  `44f26e432b6b826f1f9b0ac7791b4844ded0c9863e019845b2264df45435a427`
+
+  <divider color="subtle"/>
+  **Các tài liệu riêng**
+
+  - [Báo cáo nghiệm thu Gói 7.2](sandbox:/mnt/data/Thesis01_Goi7_2_Dataset_Candidate_1/GOI7_2_ACCEPTANCE_REPORT.md)
+  - [Danh sách topology CSV](sandbox:/mnt/data/Thesis01_Goi7_2_Dataset_Candidate_1/data/topology_index.csv)
+  - [Danh sách instance CSV](sandbox:/mnt/data/Thesis01_Goi7_2_Dataset_Candidate_1/data/instance_index.csv)
+  - [Script sinh dữ liệu](sandbox:/mnt/data/Thesis01_Goi7_2_Dataset_Candidate_1/scripts/build_dataset.py)
+  - [Bộ test độc lập](sandbox:/mnt/data/Thesis01_Goi7_2_Dataset_Candidate_1/validation/test_dataset.py)
+</box>
+
+Gói 7.1 được giữ nguyên trạng thái đã ghi nhận: **90/90 PASS trong phạm vi benchmark đã định**, không mở rộng tuyên bố ra mọi cactus. <FileCite ref_id="turn1file0"/>
+
+## 3. Chuyển sang nhiệm vụ kế tiếp
+
+Tôi đề xuất tiếp tục kiểm tra 89 instance bằng pipeline certificate-gated: tách thời gian solver và certification, trường hợp thiếu chứng thư ghi `NOT CERTIFIED`, không tính PASS.
+
+{@body const [next,setNext] = DIL.useState("run")}
+<box border radius="lg" padding={3} gap={3}>
+  <radio-group direction="col" value={next} onChange={setNext}>
+    <radio value="run">**Ưu tiên:** Chạy certificate-gated pipeline trên 89 instance của Gói 7.2.</radio>
+    <radio value="stress">Mở rộng dữ liệu lên kích thước lớn hơn và thêm seed đối kháng.</radio>
+    <radio value="next">Chuyển thẳng sang nhiệm vụ kế tiếp trong kế hoạch tổng thể.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn(next==="run"?"Tiếp tục: chạy certificate-gated pipeline trên 89 instance Gói 7.2; tách thời gian production solver và certification; NOT CERTIFIED không tính PASS; ưu tiên hoàn thành cổng nghiệm thu.":next==="stress"?"Tiếp tục mở rộng dữ liệu Gói 7.2 với kích thước lớn hơn và seed đối kháng; ưu tiên các kiểm tra có thể PASS.":"Gói 7.2 đã PASS; chuyển sang nhiệm vụ kế tiếp trong kế hoạch Thesis01, ưu tiên hoàn thành và không chờ task bị chặn.")}>Gửi lựa chọn</button>
+</box>

@@ -1,0 +1,95 @@
+Tôi sẽ chuyển 6.5 từ trạng thái “đang thử nghiệm để đạt PASS” sang **“không đạt tiêu chí nghiệm thu — đã loại khỏi phạm vi kết quả được xác nhận”**.
+
+Việc biên tập sẽ giữ ba nguyên tắc:
+
+1. **Bảo toàn PASS 6.4:** không sửa nội dung, mã nguồn, dữ liệu hay chứng cứ thuộc checkpoint này.
+2. **Bảo toàn baseline:** không ghi đè ZIP, source, manifest hoặc các bản candidate lịch sử.
+3. **Không xóa dấu vết nghiên cứu:** kết quả 6.5 được chuyển sang hồ sơ kiểm toán nội bộ, không trình bày như một thành tựu đã chứng minh.
+
+Có một điểm cần phân biệt: kết quả 6.5 ngày 22/11/2026 là lần chạy mới với seed 20261122, không được trộn với báo cáo 17 ca trước đó dùng seed 20261121. Tôi sẽ dùng đúng kết quả mới bạn vừa gửi làm căn cứ cho quyết định loại bỏ.
+
+Đã hoàn thành **bộ hồ sơ biên tập loại bỏ 6.5**, đồng thời tạo một bản vá nội dung riêng để đưa vào luận văn.
+
+<box border radius="lg" padding={3} gap={3}>
+  <row align="center" justify="between">
+    **Thesis01 — Revision Patch 22/11/2026**
+    <badge color="success">Đã tạo và kiểm tra ZIP</badge>
+  </row>
+  <title size="2xl" tabularNums>6 tệp</title>
+  <text color="secondary" size="xs">Bản vá Markdown, LaTeX, changelog, evidence register, manifest và hướng dẫn áp dụng.</text>
+  [Tải toàn bộ bộ hồ sơ biên tập](sandbox:/mnt/data/Thesis01_Remove_6_5_Revision_2026-11-22.zip)
+
+  <divider color="subtle"/>
+  **Tải riêng từng tài liệu**
+
+  - [Bản vá nội dung Markdown](sandbox:/mnt/data/Thesis01_Remove_6_5_Revision_2026-11-22/REVISION_PATCH.md)
+  - [Bản vá LaTeX dùng cho Overleaf](sandbox:/mnt/data/Thesis01_Remove_6_5_Revision_2026-11-22/REVISION_PATCH.tex)
+  - [Evidence Register dạng JSON](sandbox:/mnt/data/Thesis01_Remove_6_5_Revision_2026-11-22/EVIDENCE_REGISTER.json)
+  - [Changelog](sandbox:/mnt/data/Thesis01_Remove_6_5_Revision_2026-11-22/CHANGELOG.md)
+  - [Manifest SHA-256](sandbox:/mnt/data/Thesis01_Remove_6_5_Revision_2026-11-22/MANIFEST_SHA256.json)
+  <divider color="subtle"/>
+  **SHA-256 của ZIP**
+
+  <text size="xs" tabularNums> `d77f368c676e087cbb1fd8cb18fed8e8ed727f2887e12cb3c930166dda9bb95b` </text>
+  <badge color="success">ZIP integrity: PASS</badge>
+</box>
+
+## 1. Những nội dung đã được chuẩn bị để thay thế
+
+| Phần luận văn/hồ sơ | Nội dung điều chỉnh |
+|---|---|
+| Version Matrix | Đóng phạm vi nghiệm thu tại PASS 6.4 |
+| Acceptance Ledger | Không ghi nhận 6.5 là PASS |
+| Evidence Register | Lưu kết quả 6.5 với nhãn NOT_PASS |
+| Chương kiểm thử | Thay phần kết quả bằng số liệu thực tế 17 ca |
+| So sánh ba formulation | Không tuyên bố đã xác nhận tương đương thực nghiệm đầy đủ |
+| Dual lifting | Ghi rõ kết quả 13/17, không khẳng định đạt trên mọi trường hợp |
+| Kết luận và giới hạn | Chốt giới hạn kiểm chứng tại PASS 6.4 |
+| README và changelog | Ghi quyết định loại bỏ cùng nguồn và hash |
+
+## 2. Trạng thái bảo toàn
+
+<box border radius="lg" padding={3} gap={2}>
+  <row align="center" justify="between">
+    **PASS 6.4**
+    <badge color="success">Bảo toàn</badge>
+  </row>
+  <row align="center" justify="between">
+    **Baseline và source gốc**
+    <badge color="success">Không sửa</badge>
+  </row>
+  <row align="center" justify="between">
+    **ZIP v1.0.10**
+    <badge color="success">Không sửa</badge>
+  </row>
+  <row align="center" justify="between">
+    **Audit 6.5**
+    <badge color="warning">NOT_PASS</badge>
+  </row>
+  <row align="center" justify="between">
+    **Bằng chứng lịch sử**
+    <badge color="success">Được lưu giữ</badge>
+  </row>
+</box>
+
+Tôi cũng giữ riêng các kết quả B1–B7 thuộc những lineage khác. Không tự động hạ trạng thái các kết quả đó chỉ vì chiến dịch kiểm thử 6.5 không đạt.
+
+## 3. Một giới hạn cần nói rõ
+
+Trong workspace hiện tại, tôi có các báo cáo kỹ thuật, bản ghi dự án và source candidate, nhưng chưa có bản thảo luận văn gốc hiện hành dưới dạng DOCX hoặc LaTeX hoàn chỉnh. Vì vậy, sản phẩm vừa tạo là **bản vá nội dung đầy đủ để tích hợp**, chưa phải bản luận văn gốc đã được chỉnh sửa trực tiếp. Tôi không muốn tuyên bố đã sửa một tài liệu mà mình chưa có.
+
+## 4. Bước tiếp theo
+
+{@body const [next,setNext] = DIL.useState("integrate")}
+<box border radius="lg" padding={3} gap={3}>
+  **Chọn công việc tiếp theo**
+  <radio-group direction="col" value={next} onChange={setNext}>
+    <radio value="integrate">Tích hợp bản vá vào file luận văn gốc khi tôi cung cấp DOCX/LaTeX.</radio>
+    <radio value="audit">Rà soát lại toàn bộ Version Matrix, Source-of-Truth và Acceptance Ledger sau khi bỏ 6.5.</radio>
+    <radio value="chapter">Tiếp tục hoàn thiện chương thuật toán và chương kiểm chứng, không đưa 6.5 trở lại.</radio>
+    <radio value="freeze">Đóng băng trạng thái hiện tại, chưa chỉnh sửa thêm.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn(({integrate:"Tôi sẽ cung cấp bản thảo luận văn gốc. Hãy tích hợp bản vá loại bỏ 6.5 vào đúng vị trí, giữ nguyên các phần không liên quan.",audit:"Rà soát và cập nhật Version Matrix, Source-of-Truth Document và Acceptance Ledger sau khi loại bỏ 6.5.",chapter:"Tiếp tục hoàn thiện chương thuật toán và chương kiểm chứng, giữ PASS 6.4 làm checkpoint cuối đã nghiệm thu.",freeze:"Đóng băng bộ hồ sơ hiện tại, không chỉnh sửa thêm."})[next])}>Gửi lựa chọn</button>
+</box>
+
+**Mốc hiện tại:** PASS 6.4 vẫn là checkpoint cuối được nghiệm thu. 6.5 đã bị loại khỏi phạm vi kết quả được chấp nhận, không bị xóa khỏi lịch sử nghiên cứu. <MemoryCite />

@@ -1,0 +1,175 @@
+Tôi sẽ triển khai theo mục tiêu ưu tiên **đưa các nội dung thực nghiệm qua kiểm tra bằng chứng**, không cố giữ đủ mọi chỉ tiêu nếu dữ liệu hoặc công cụ hiện tại không hỗ trợ.
+
+Tôi sẽ áp dụng nguyên tắc sau:
+
+- Chỉ báo cáo tỷ lệ khi có mẫu số và trạng thái từng lần chạy đủ rõ.
+- Không biến “chưa đo” thành 0%, không biến “không có dữ liệu” thành “đạt”.
+- Chỉ giữ Farkas certificate, timeout, memory limit và fallback nếu có thể định nghĩa, thu thập và kiểm tra được trong phạm vi triển khai.
+- Benchmark lặp lại phải có dữ liệu thô và môi trường chạy; nếu không có máy thứ hai thì ghi rõ giới hạn, không giả lập đối chiếu.
+- Chỉ đưa vào đồ án các kết luận được raw data và mã kiểm thử hỗ trợ. Mục nào chưa đủ bằng chứng sẽ được thu hẹp hoặc chuyển thành hạn chế nghiên cứu.
+
+Trước hết, tôi sẽ kiểm tra các gói 7.5 hiện có, mã nguồn và bộ kiểm thử để xác định phần nào đã thực hiện, phần nào còn thiếu, rồi mới quyết định chạy bổ sung hay cắt khỏi phạm vi.
+
+Đã hoàn thành một vòng công việc cho các mục **7.5, 7.6 và 7.7**. Tôi đã thu hẹp phạm vi theo hướng ưu tiên nghiệm thu được bằng chứng, tạo benchmark package mới và kiểm tra lại sau khi đóng gói.
+
+<row align="center" gap={2}>
+  <badge color="success">PASS — bộ kiểm thử và benchmark trong phạm vi</badge>
+  <badge color="warning">PARTIAL PASS — chứng nhận toán học</badge>
+</row>
+
+## 1. Kết quả chính
+
+### 7.5. Đo tỷ lệ chứng nhận
+
+Trước hết, giữ riêng kết quả từ Gói 7.5 Candidate 2, không trộn với stress test mới. Exact audit cũ chỉ bao phủ 26/45 trường hợp khả thi, nên mẫu số phải là 26. <FileCite ref_id="turn4file7" /> <FileCite ref_id="turn4file8" />
+
+| Chỉ số | Vertex LP | Vertex-stable LP |
+|---|---:|---:|
+| Exact primal feasible | 18/26 — 69,23% | 16/26 — 61,54% |
+| Exact dual feasible | 16/26 — 61,54% | 20/26 — 76,92% |
+| Exact optimal certificate | 14/26 — 53,85% | 15/26 — 57,69% |
+
+Các chỉ số bổ sung:
+
+- Production primal post-verification: **43/45 — 95,56%**. Đây là hậu kiểm numerical, không phải exact certificate.
+- Farkas vector được xuất và kiểm tra độc lập: **0/44** trong artifact hiện có. Không được hiểu là chứng minh phương pháp không thể tạo Farkas certificate.
+- Timeout và memory limit: cắt khỏi phạm vi vì chưa có instrumentation đáng tin cậy.
+- Fallback: cắt khỏi scorecard chứng nhận, chuyển thành robustness diagnostic riêng.
+
+Tôi chạy thêm exact dual-lift stress trên 60 đồ thị, mỗi đồ thị kiểm tra cả dense và sparse:
+
+<box border radius="lg" padding={3} gap={2}>
+  **Exact audit bổ sung**
+
+  <grid columns={2} gap={3}>
+    <grid-item>
+      <title size="2xl" tabularNums>120/120</title>
+      <text color="secondary" size="xs">Solver success</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" tabularNums>107/120</title>
+      <text color="secondary" size="xs">Exact primal feasible</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" tabularNums>74/120</title>
+      <text color="secondary" size="xs">Exact dual feasible</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" tabularNums>73/120</title>
+      <text color="secondary" size="xs">Exact optimal certificate</text>
+    </grid-item>
+  </grid>
+  <text color="secondary" size="xs">60 topology, mỗi topology chạy hai formulation; đây là mẫu stress riêng, không gộp với mẫu 26 trường hợp của Gói 7.5.</text>
+</box>
+
+### 7.6. Lặp lại benchmark độc lập
+
+<badge color="success">50/50 lần chạy thành công</badge>
+
+- 10 cấu hình, mỗi cấu hình 5 lần chạy.
+- Mỗi cấu hình chạy trong một subprocess mới; năm lần đo solver được thực hiện sau khi import.
+- Ghi median, mean, standard deviation, min–max và CV.
+- Lưu Python heap và process peak RSS với định nghĩa đo riêng.
+- Có ghi môi trường Python, SciPy, NumPy, NetworkX và CPU.
+
+Một số kết quả median:
+
+| Cấu hình | Số đỉnh | Median |
+|---|---:|---:|
+| Cycle 100 | 100 | 0,238 s |
+| Cycle 1.000 | 1.000 | 2,221 s |
+| Chain 1.000 chu trình | 3.001 | 2,018 s |
+| 500 root blocks | 1.001 | 3,661 s |
+
+Có thêm một lần chạy riêng với 1.000 root blocks, 2.001 đỉnh: 7,770 giây. Tôi giữ nó dưới dạng single-run reference, không đưa vào thống kê độ phân tán.
+
+Chưa có máy thứ hai để đối chiếu. Báo cáo ghi rõ giới hạn này.
+
+### 7.7. Báo cáo thực nghiệm và package
+
+<box border radius="lg" padding={3} gap={3}>
+  <row align="center" justify="between">
+    **Thesis01 — Gói 7.5 refined + 7.6/7.7 Candidate 1**
+    <badge color="success">ZIP và manifest PASS</badge>
+  </row>
+  <title size="2xl" tabularNums>618 KB</title>
+  <text color="secondary" size="xs">56 mục manifest · 50 benchmark records · 120 certification records</text>
+  [Tải Benchmark Package ZIP](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1.zip)
+
+  <divider color="subtle"/>
+  **Tài liệu và dữ liệu riêng**
+
+  - [Báo cáo nghiệm thu 7.5–7.7](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/docs/GOI7_5_6_7_ACCEPTANCE_REPORT.md)
+  - [Raw benchmark CSV — 50 lần chạy](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/results/repeated_benchmark_raw.csv)
+  - [Raw benchmark JSON — kèm môi trường](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/results/repeated_benchmark_raw.json)
+  - [Certification audit CSV — 120 dòng](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/results/certification_audit_raw.csv)
+  - [Certification summary JSON](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/results/certification_audit_summary.json)
+  - [Bảng tổng hợp median, SD và CV](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/results/repeated_benchmark_summary.csv)
+  - [Scorecard 7.5 đã thu hẹp](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/results/scorecard_7_5_refined.csv)
+  - [Danh sách CUT / NOT MEASURED](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/docs/CUT_AND_NOT_MEASURED.md)
+  - [Manifest SHA-256](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/MANIFEST.sha256)
+</box>
+
+**Biểu đồ đã tạo:**
+
+<grid columns={2} gap={2}>
+  <grid-item>
+    <AsyncImage query=" " fallback={<box background="surface-secondary" radius="md" padding={3}>Biểu đồ cycle benchmark</box>} />
+    [Cycle — thời gian](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/figures/cycle_time.png)
+  </grid-item>
+  <grid-item>
+    [Chain of cycles — thời gian](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/figures/chain_cycles_time.png)
+  </grid-item>
+  <grid-item>
+    [Many root blocks — thời gian](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/figures/many_root_blocks_time.png)
+  </grid-item>
+  <grid-item>
+    [Python heap peak](sandbox:/mnt/data/Thesis01_Goi7_6_7_7_Benchmark_Candidate_1/figures/python_heap_peak.png)
+  </grid-item>
+</grid>
+
+## 2. Kiểm tra package sau khi tạo
+
+<badge color="success">Đã kiểm tra lại</badge>
+
+| Hạng mục | Kết quả |
+|---|---:|
+| Implementation test suite | 60/60 PASS |
+| Dual-fraction test bổ sung | 4/4 PASS |
+| Repeated benchmark | 50/50 thành công |
+| Certification audit records | 120 dòng |
+| Cấu hình benchmark | 10 × 5 lần |
+| Manifest | 56/56 hash khớp |
+| ZIP integrity | PASS |
+
+SHA-256 ZIP:
+
+`4d8cfb4dafec5486c646872dabd907b78ba1a9554cf2a6cb9afc756d7ad642af`
+
+## 3. Kết luận cho đồ án
+
+**Chưa thể tuyên bố toàn bộ phần chứng nhận exact đã PASS.** Phần benchmark và kiểm thử package đã đạt trong phạm vi đo, nhưng tỷ lệ exact optimal certificate vẫn còn hạn chế; Farkas graph-level chưa có vector được kiểm tra cho 44 trường hợp vô nghiệm.
+
+Tôi đề xuất giữ lại trong đồ án:
+
+1. Primal feasible, dual feasible và exact optimal certificate với mẫu số rõ ràng.
+2. Farkas ở mức giới hạn chứng cứ hiện có.
+3. Benchmark lặp, raw data, biểu đồ và môi trường thực thi.
+4. Phân tích nguyên nhân các trường hợp không được chứng nhận.
+
+Không đưa timeout, memory limit thành tỷ lệ nếu chưa đo. Không tuyên bố benchmark xuyên máy. Không dùng số liệu giả định để lấp khoảng trống.
+
+---
+
+## Chọn bước tiếp theo
+
+{@body const [next,setNext] = DIL.useState("chapter")}
+<box border radius="lg" padding={3} gap={3}>
+  **Bạn muốn tôi làm tiếp phần nào?**
+  <radio-group direction="col" value={next} onChange={setNext}>
+    <radio value="chapter">Chuyển các kết quả đã kiểm chứng thành nội dung LaTeX cho chương thực nghiệm.</radio>
+    <radio value="audit">Kiểm toán thêm các trường hợp chưa có exact certificate, ưu tiên tìm nguyên nhân dual audit bị từ chối.</radio>
+    <radio value="freeze">Đóng băng Candidate 1, ghi checkpoint và giữ nguyên source baseline.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn(({chapter:"Dùng Gói 7.5 refined và 7.6/7.7 Candidate 1 để viết nội dung LaTeX chương thực nghiệm; chỉ dùng số liệu đã kiểm chứng và nêu rõ giới hạn.",audit:"Tiếp tục kiểm toán các trường hợp chưa có exact certificate, phân loại lỗi primal, dual, stationarity, complementary slackness và gap; không thay đổi baseline.",freeze:"Đóng băng Gói 7.5 refined và 7.6/7.7 Candidate 1, ghi checkpoint dự án, không ghi đè baseline và không viết chương mới."})[next])}>Gửi lựa chọn</button>
+</box>

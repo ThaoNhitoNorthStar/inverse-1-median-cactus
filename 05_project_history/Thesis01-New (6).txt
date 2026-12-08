@@ -1,0 +1,163 @@
+Tôi sẽ thực hiện trực tiếp trên một bản ứng viên mới, giữ nguyên `v1.1.2` baseline và candidate Gói A. Phạm vi sửa gồm cả chương chứng minh, hàm dual lifting và các kiểm thử exact; không chỉ chỉnh câu chữ.
+
+Sau khi mở lại đúng archive Gói A, tôi xác nhận ba điểm cần xử lý thực chất:
+
+1. B1 cần dựa rõ ràng vào định lý block-cut tree chuẩn, đồng thời giải thích vì sao incidence graph có thêm các đỉnh không phải articulation vertex vẫn là cây.
+2. B6 cần viết thống nhất phép đổi biến \(x_v=w_v+z_v\), chứng minh hai chiều khả thi và hai bất đẳng thức objective riêng biệt.
+3. B7 cần bổ sung kiểm tra tương thích cấu trúc hai snapshot trước khi nâng dual; hàm hiện tại kiểm tra kích thước vector nhưng chưa xác minh đầy đủ rằng các hàng median, nhóm nhánh, RHS và cận thật sự tương ứng.
+
+Tôi cũng sẽ thêm các ca biên cho đồ thị một đỉnh, cận cố định, nhánh có tổng điều chỉnh bằng 0 và snapshot bị tráo cấu trúc.
+
+# Hoàn thành sửa chữa Gói B — B1, B6, B7
+
+<row align="center" gap={2}>
+  <badge color="success">Đã cập nhật mã nguồn</badge>
+  <badge color="success">Đã kiểm thử exact</badge>
+  <badge color="warning">Chờ nghiệm thu</badge>
+</row>
+
+Tôi đã tạo một candidate mới, không ghi đè baseline `v1.1.2` hoặc archive Gói A.
+
+<box border radius="lg" padding={3} gap={2}>
+  **Thesis01 v1.1.2 — B Proof-Hardened Candidate**
+
+  <title size="2xl" color="success" tabularNums>130/130</title>
+  **Test suite: tất cả đều PASS**
+
+  <divider color="subtle"/>
+  - Kích thước archive: 347 KB.
+  - ZIP integrity: PASS.
+  - Manifest: 102/102 file được xác minh checksum.
+  - Mã nguồn trong `thesis01/` và `build/lib/` khớp nhau.
+  - SHA-256:
+
+  <text size="xs" tabularNums color="secondary">`a79a6e85bc1d050a9c2b35f526d65948e94ab88deb31600644a4de4a8f2a4fef`</text>
+  <button block onClick={() => GenUI.copy("a79a6e85bc1d050a9c2b35f526d65948e94ab88deb31600644a4de4a8f2a4fef")} color="secondary" variant="outline" size="md">
+    <icon name="copy" size="xs"/> Sao chép SHA-256
+  </button>
+  <button block onClick={() => GenUI.openUrl("sandbox:/mnt/data/Thesis01_v1.1.2_B_proof_hardened_candidate.zip")}>
+    <icon name="download" size="sm"/> Tải candidate Gói B
+  </button>
+</box>
+
+## 1. Những nội dung đã sửa
+
+### B1 — Cây incidence đỉnh–block
+
+Đã thay lập luận chưa đủ chặt bằng chứng minh dựa trên định lý block-cut tree chuẩn:
+
+- Xác định rõ hai lớp nút đỉnh và block.
+- Chứng minh các đỉnh không phải articulation vertex được thêm thành các lá.
+- Giải thích vì sao việc thêm lá không tạo chu trình và không phá tính liên thông.
+- Xử lý riêng đồ thị chỉ có một đỉnh.
+
+Đã làm rõ sự khác nhau giữa block-cut tree chuẩn và incidence graph mở rộng được sử dụng trong thuật toán.
+
+### B6 — Tương đương Aggregate LP và Vertex LP
+
+Đã chuẩn hóa phép đổi biến:
+
+\[
+x_v=w_v+z_v.
+\]
+
+Chương chứng minh hiện tách thành bốn phần:
+
+1. Vertex LP khả thi suy ra Aggregate LP khả thi.
+2. Aggregate LP khả thi suy ra Vertex LP khả thi.
+3. Hai chiều không làm tăng objective.
+4. Siết epigraph và recovery cho phép đạt đẳng thức tại nghiệm tối ưu.
+
+Đã sửa một điểm tinh tế trong chứng minh tồn tại nghiệm tối ưu: biến epigraph không có cận trên hữu hạn tường minh. Vì vậy, lập luận đúng phải chuẩn hóa \(s_i=|\Delta_i|\), \(t_v=|z_v|\), rồi xét tập chuẩn hóa compact; không thể nói tất cả biến của LP đều nằm trong khoảng hữu hạn.
+
+### B7 — Dual lifting
+
+Đã tách rõ hai định lý:
+
+- **B7-A:** bảo toàn dual feasibility, stationarity và dual objective.
+- **B7-B:** bảo toàn complementary slackness khi đi cùng nghiệm primal aggregate tối ưu đã siết epigraph và recovery cùng dấu.
+
+Đẳng thức được giữ:
+
+\[
+D_V=D_A.
+\]
+
+Và đối với cặp tối ưu:
+
+\[
+P_V=D_V=P_A=D_A.
+\]
+
+Không còn đánh đồng dual feasibility với complementary slackness.
+
+## 2. Cải tiến mã nguồn và kiểm thử
+
+Hàm `lift_aggregate_dual_to_vertex_lp` hiện có structural preflight validation trước khi nâng dual.
+
+Các kiểm tra mới bao gồm:
+
+- Phân hoạch nhánh không giao và phủ đúng \(V\setminus\{r\}\).
+- Attachment và root-block mapping nhất quán.
+- Đầy đủ các hàng median root-block.
+- Hệ số median không đổi trên từng nhóm.
+- RHS phù hợp phép đổi biến affine.
+- Cận Aggregate LP đúng bằng tổng cận Vertex LP đã dịch.
+- Objective vectors và schema của các hàng phù hợp.
+- Dual signs và aggregate stationarity chính xác.
+- Multiplier cận trên của epigraph bị từ chối nếu khác 0, vì epigraph không có cận trên hữu hạn.
+
+Đã bổ sung test cho snapshot sai cấu trúc, dual sai dấu, dual không stationary, multiplier không hợp lệ, đồ thị một đỉnh, cận cố định và điều chỉnh nhánh bằng 0.
+
+## 3. Kết quả kiểm chứng
+
+| Kiểm chứng | Kết quả |
+|---|---:|
+| Toàn bộ pytest | <badge color="success">130/130 PASS</badge> |
+| Cactus ngẫu nhiên, exact dual lift | <badge color="success">40/40 PASS</badge> |
+| So sánh 3 formulation bằng exact | <badge color="success">12/12 PASS</badge> |
+| Kiểm tra dominance | 598 vector đủ tiền đề, 0 phản ví dụ |
+| Stress dual lift dense/sparse của core | 120/120 chứng nhận exact |
+
+Thử nghiệm dominance đã xem xét 3.000 vector trên 250 cactus; 2.402 vector không thỏa tiền đề root-block nên được bỏ qua theo thiết kế kiểm tra.
+
+<badge color="warning">Một phép thử chưa hoàn tất</badge>
+
+`dual_lift_expanded_validation.py` vượt quá giới hạn thực thi 300 giây. Tôi không tính phép thử này là PASS và đã ghi rõ trong báo cáo validation. Không có kết luận nào được suy ra từ lần chạy chưa hoàn tất.
+
+## 4. Các file đã cập nhật
+
+- [Chương chứng minh B1–B7](sandbox:/mnt/data/b_work/Thesis01_v1.1.2_B_work/docs/ALGORITHM_CHAPTER_DRAFT_v1.1.2.md)
+- [Mã nguồn block_cut_dp.py](sandbox:/mnt/data/b_work/Thesis01_v1.1.2_B_work/thesis01/block_cut_dp.py)
+- [Kiểm thử dual lifting](sandbox:/mnt/data/b_work/Thesis01_v1.1.2_B_work/tests/test_block_cut_vertex_certificate.py)
+- [Báo cáo validation Gói B](sandbox:/mnt/data/b_work/Thesis01_v1.1.2_B_work/validation/VALIDATION_PROOF_HARDENING_B1_B7_v1.1.2.txt)
+
+**Giới hạn còn lại:** Chưa có proof-assistant formalization, chưa có phản biện độc lập từ nhà toán học bên ngoài. Phần B1 sử dụng định lý block-cut tree chuẩn; khi đưa vào luận án cuối cùng cần gắn trích dẫn thư mục phù hợp. Điểm readiness 93/100 trước đây chưa được đánh giá lại.
+
+---
+
+## 5. Bạn quyết định nghiệm thu Gói B
+
+{@body const [decision,setDecision] = DIL.useState("accept")}
+{@body const [next,setNext] = DIL.useState("C")}
+<box border radius="lg" padding={3} gap={3}>
+  **Quyết định**
+  <radio-group direction="col" value={decision} onChange={setDecision}>
+    <radio value="accept">Nghiệm thu Gói B và chuyển sang Gói C</radio>
+    <radio value="review">Phản biện đối kháng lần cuối candidate Gói B</radio>
+    <radio value="revise">Yêu cầu chỉnh sửa thêm chương chứng minh trước khi nghiệm thu</radio>
+    <radio value="diff">Lập báo cáo so sánh chi tiết Gói A và Gói B</radio>
+  </radio-group>
+  {#if decision === "accept"}
+    <divider color="subtle"/>
+    **Gói tiếp theo**
+    <radio-group direction="col" value={next} onChange={setNext}>
+      <radio value="C">Bắt đầu Gói C theo quy trình tuần tự</radio>
+      <radio value="C-math">Gói C — ưu tiên kiểm tra toán học và giả thiết thuật toán</radio>
+      <radio value="C-code">Gói C — ưu tiên chất lượng mã nguồn và khả năng tái lập</radio>
+    </radio-group>
+  {/if}
+  <button block onClick={()=>GenUI.issueNewTurn(decision==="accept"?"Tôi nghiệm thu Gói B. "+(next==="C"?"Bắt đầu Gói C theo quy trình tuần tự.":next==="C-math"?"Bắt đầu Gói C, ưu tiên toán học và giả thiết thuật toán.":"Bắt đầu Gói C, ưu tiên chất lượng mã nguồn và khả năng tái lập.") : decision==="review"?"Thực hiện phản biện đối kháng lần cuối toàn bộ candidate Gói B, gồm toán học, mã nguồn và exact tests.":decision==="revise"?"Tiếp tục chỉnh sửa chương chứng minh Gói B, chưa chuyển sang Gói C.":"Lập báo cáo so sánh chi tiết candidate Gói A và Gói B, gồm nội dung, mã nguồn, kiểm thử và checksum.")}>Xác nhận lựa chọn</button>
+</box>
+
+<MemoryCite />

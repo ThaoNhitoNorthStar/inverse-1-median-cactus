@@ -1,0 +1,728 @@
+# -*- coding: utf-8 -*-
+"""Block-cut-tree message passing for the exact cactus aggregate LP.
+
+This is an independent decomposition path alongside get_hanging_components.
+It roots the block-cut incidence tree at the target vertex and computes one
+bottom-up message per vertex subtree: original mass and aggregate adjustment
+interval. Each child vertex of a target-incident block becomes one branch
+variable. The resulting LP is mathematically the same root-block aggregate
+formulation, assembled from block-cut messages rather than edge deletion.
+"""
+from __future__ import annotations
+
+from fractions import Fraction
+import networkx as nx
+import numpy as np
+from scipy.optimize import linprog
+from scipy.sparse import csr_matrix
+
+from .exact_graph_lp import _q
+from .core import validate_cactus, reconstruct_vertex_lp_primal_dual_exact, fraction_audit_vertex_lp_dual
+
+
+
+def _root_block_metric(G, block, target, node_rank):
+    """Exact metric restricted to one target-incident bridge/cycle block."""
+    vertices = block["vertices"]
+    if target not in vertices:
+        raise ValueError("Requested block is not incident to target")
+    if len(block["edges"]) == 1:
+        u, v = block["edges"][0]
+        other = v if u == target else u
+        d = _q(G.edges[u, v].get("length", 1.0))
+        return [target, other], {target: {target: Fraction(0), other: d},
+                               other: {target: d, other: Fraction(0)}}
+
+    local = {v: [] for v in vertices}
+    for u, v in block["edges"]:
+        local[u].append(v); local[v].append(u)
+    if any(len(adj) != 2 for adj in local.values()):
+        raise ValueError("A non-bridge cactus block must be a simple cycle")
+    first = min(local[target], key=node_rank.__getitem__)
+    order = [target, first]
+    previous, current = target, first
+    while True:
+        nxt = local[current][0] if local[current][1] == previous else local[current][1]
+        if nxt == target:
+            break
+        if nxt in order:
+            raise ValueError("Invalid cycle ordering in block")
+        order.append(nxt); previous, current = current, nxt
+    if len(order) != len(vertices):
+        raise ValueError("Cycle traversal did not cover the block")
+
+    prefix = [Fraction(0)]
+    for u, v in zip(order, order[1:]):
+        prefix.append(prefix[-1] + _q(G.edges[u, v].get("length", 1.0)))
+    closing = _q(G.edges[order[-1], target].get("length", 1.0))
+    perimeter = prefix[-1] + closing
+    metric = {u: {} for u in order}
+    for i, u in enumerate(order):
+        for j in range(i, len(order)):
+            v = order[j]
+            arc = prefix[j] - prefix[i]
+            d = min(arc, perimeter - arc)
+            metric[u][v] = metric[v][u] = d
+    return order, metric
+
+def block_cut_tree_messages(G, target, weights, lower, upper):
+    """Return rooted block-cut tree and exact bottom-up branch messages."""
+    validate_cactus(G)
+    # The block-cut DP proof uses a genuine shortest-path metric. Enforce
+    # strictly positive edge lengths here rather than relying on callers to
+    # have passed through another API's validator. `_q` also rejects
+    # booleans and non-finite numeric values under the package's exact-input
+    # semantics.
+    for u, v, data in G.edges(data=True):
+        length = _q(data.get("length", 1.0))
+        if length <= 0:
+            raise ValueError(f"Every edge length must be positive: ({u!r}, {v!r})")
+    if target not in G:
+        raise ValueError("target is not a graph vertex")
+    nodes = list(G.nodes())
+    if any(set(m) != set(nodes) for m in (weights, lower, upper)):
+        raise ValueError("weights/lower/upper must cover exactly the graph vertices")
+    w = {v: _q(weights[v]) for v in nodes}
+    lo = {v: _q(lower[v]) for v in nodes}
+    hi = {v: _q(upper[v]) for v in nodes}
+    for v in nodes:
+        if lo[v] < 0 or lo[v] > w[v] or w[v] > hi[v]:
+            raise ValueError(f"Invalid weight bounds at vertex {v!r}")
+
+    node_rank = {v: i for i, v in enumerate(nodes)}
+    blocks = []
+    for edge_list in nx.biconnected_component_edges(G):
+        edges = tuple(edge_list)
+        vertices = set()
+        for u, v in edges:
+            vertices.update((u, v))
+        blocks.append({"id": len(blocks), "edges": edges, "vertices": vertices})
+
+    # Incidence tree: original vertices and biconnected blocks are disjoint
+    # tagged namespaces, so arbitrary hashable graph labels are supported.
+    incidence = nx.Graph()
+    vtag = {v: ("v", i) for i, v in enumerate(nodes)}
+    btag = {b["id"]: ("b", b["id"]) for b in blocks}
+    incidence.add_nodes_from(vtag.values())
+    incidence.add_nodes_from(btag.values())
+    for b in blocks:
+        for v in b["vertices"]:
+            incidence.add_edge(btag[b["id"]], vtag[v])
+    root = vtag[target]
+    if not nx.is_tree(incidence):
+        raise ValueError("Cactus block-cut incidence graph is not a tree")
+
+    parent = {root: None}
+    order = [root]
+    for x in order:
+        for y in incidence.neighbors(x):
+            if y == parent[x]:
+                continue
+            if y in parent:
+                raise ValueError("Cycle in block-cut incidence graph")
+            parent[y] = x
+            order.append(y)
+
+    # Bottom-up scalar messages. A vertex message summarizes the entire
+    # descendant side below that vertex: total original mass and the sums of
+    # lower/upper adjustment capacities. A block message is the sum of its
+    # child-vertex messages. This avoids materializing nested subtree sets.
+    mass_msg, lo_msg, hi_msg = {}, {}, {}
+    for x in reversed(order):
+        if x[0] == "v":
+            v = nodes[x[1]]
+            mass_msg[x] = w[v]
+            lo_msg[x] = lo[v] - w[v]
+            hi_msg[x] = hi[v] - w[v]
+            for y in incidence.neighbors(x):
+                if parent.get(y) == x and y[0] == "b":
+                    mass_msg[x] += mass_msg[y]
+                    lo_msg[x] += lo_msg[y]
+                    hi_msg[x] += hi_msg[y]
+        else:
+            mass_msg[x] = Fraction(0)
+            lo_msg[x] = Fraction(0)
+            hi_msg[x] = Fraction(0)
+            for y in incidence.neighbors(x):
+                if parent.get(y) == x and y[0] == "v":
+                    mass_msg[x] += mass_msg[y]
+                    lo_msg[x] += lo_msg[y]
+                    hi_msg[x] += hi_msg[y]
+
+    branches = []
+    root_block_tags = list(incidence.neighbors(root))
+    for bt in sorted(root_block_tags, key=lambda z: z[1]):
+        block_id = bt[1]
+        block = blocks[block_id]
+        child_vertices = [v for v in block["vertices"] if v != target]
+        child_vertices.sort(key=node_rank.__getitem__)
+        for v in child_vertices:
+            vt = vtag[v]
+            # Materialize each disjoint branch exactly once for later primal
+            # recovery. Scalar feasibility/objective messages above are O(1)
+            # to retrieve per branch.
+            verts, stack = [], [vt]
+            while stack:
+                x = stack.pop()
+                if x[0] == "v":
+                    verts.append(nodes[x[1]])
+                for y in incidence.neighbors(x):
+                    if parent.get(y) == x:
+                        stack.append(y)
+            verts.sort(key=node_rank.__getitem__)
+            branches.append({"id": len(branches), "block_id": block_id,
+                             "attachment": v, "vertices": tuple(verts),
+                             "mass": mass_msg[vt],
+                             "lo_delta": lo_msg[vt],
+                             "hi_delta": hi_msg[vt]})
+
+    # A rooted incidence tree gives a partition of V\{target} into these
+    # vertex-rooted descendant subtrees.
+    covered = set()
+    for br in branches:
+        s = set(br["vertices"])
+        if covered & s:
+            raise ValueError("Overlapping block-cut branch messages")
+        covered.update(s)
+    if covered != set(nodes) - {target}:
+        raise ValueError("Block-cut messages do not partition V minus target")
+
+    return {"blocks": blocks, "incidence_tree": incidence, "parent": parent,
+            "order": order, "mass_messages": mass_msg, "lower_delta_messages": lo_msg,
+            "upper_delta_messages": hi_msg,
+            "branches": branches, "weights": w, "lower": lo, "upper": hi}
+
+
+def build_block_cut_dp_lp_snapshot(G, target, weights, lower, upper):
+    """Assemble exact root-block aggregate LP from block-cut-tree messages."""
+    msg = block_cut_tree_messages(G, target, weights, lower, upper)
+    nodes = list(G.nodes())
+    w, lo, hi = msg["weights"], msg["lower"], msg["upper"]
+    # Only distances internal to target-incident blocks are needed. The
+    # block-cut tree guarantees every path from target to a child attachment
+    # stays in its root block; all-pairs shortest paths are unnecessary.
+    node_rank = {v: i for i, v in enumerate(nodes)}
+    root_metrics = {}
+    for block in msg["blocks"]:
+        if target in block["vertices"]:
+            _, metric = _root_block_metric(G, block, target, node_rank)
+            root_metrics[block["id"]] = metric
+    branches = msg["branches"]
+    branch_ids = {b["attachment"]: b["id"] for b in branches}
+    branch_vertices = {b["id"]: b["vertices"] for b in branches}
+    branch_mass = {b["id"]: b["mass"] for b in branches}
+    branch_lo = {b["id"]: b["lo_delta"] for b in branches}
+    branch_hi = {b["id"]: b["hi_delta"] for b in branches}
+    total_original = sum(w.values(), Fraction(0))
+    R = len(branches)
+    nv = 2 * (R + 1)
+    zero, one = Fraction(0), Fraction(1)
+    c = np.array([zero] * (R + 1) + [one] * (R + 1), dtype=object)
+    rows, rhs, labels = [], [], []
+
+    # Constraints are local to each target-incident block. Their only global
+    # coupling is total adjusted mass, represented by target/branch deltas.
+    target_blocks = [b for b in msg["blocks"] if target in b["vertices"]]
+    for block in target_blocks:
+        attachments = [v for v in nodes if v in block["vertices"] and v != target]
+        ids = [branch_ids[v] for v in attachments]
+        metric = root_metrics[block["id"]]
+        a = [metric[target][v] for v in attachments]
+        H = [[a[i] + a[j] - metric[attachments[i]][attachments[j]]
+              for i in range(len(attachments))] for j in range(len(attachments))]
+        for j, vertex in enumerate(attachments):
+            row = [zero] * nv
+            row[0] = -a[j]
+            # Every branch contributes to total adjusted mass T. A branch
+            # outside this root block has H[j,i]=0, hence coefficient -a[j].
+            # Local branches add their nonzero H[j,i] contribution.
+            for bid in range(R):
+                row[1 + bid] = -a[j]
+            for i, bid in enumerate(ids):
+                row[1 + bid] += H[j][i]
+            rows.append(row)
+            rhs.append(a[j] * total_original - sum(
+                (H[j][i] * branch_mass[bid] for i, bid in enumerate(ids)), zero))
+            labels.append(("block_median", block["id"], vertex))
+
+    for i in range(R + 1):
+        row = [zero] * nv; row[i], row[R + 1 + i] = one, -one
+        rows.append(row); rhs.append(zero); labels.append(("abs_positive", i))
+        row = [zero] * nv; row[i], row[R + 1 + i] = -one, -one
+        rows.append(row); rhs.append(zero); labels.append(("abs_negative", i))
+
+    A = np.asarray(rows, dtype=object).reshape((len(rows), nv))
+    bounds = [(lo[target]-w[target], hi[target]-w[target])]
+    bounds += [(branch_lo[i], branch_hi[i]) for i in range(R)]
+    bounds += [(zero, None)] * (R + 1)
+    return {"c": c, "A_ub": A, "b_ub": np.asarray(rhs, dtype=object),
+            "A_eq": np.empty((0, nv), dtype=object),
+            "b_eq": np.asarray([], dtype=object), "bounds": bounds,
+            "nodes": nodes, "root_blocks": target_blocks,
+            "branches": branches, "branch_ids": branch_ids,
+            "branch_vertices": branch_vertices, "branch_mass": branch_mass,
+            "branch_lo_delta": branch_lo, "branch_hi_delta": branch_hi,
+            "total_original_weight": total_original, "row_labels": labels,
+            "root_block_exact_metrics": root_metrics,
+            "distance_strategy": "block_cut_tree_paths_plus_local_cycle_metrics",
+            "coefficient_domain": "exact_fraction_from_graph_input",
+            "median_domain": "vertex_median_via_block_cut_tree_messages",
+            "block_cut_messages": msg}
+
+
+
+def _validate_dual_lift_structure(aggregate_snapshot, vertex_snapshot, target):
+    """Validate that two exact LP snapshots have the structure required by lifting.
+
+    This is deliberately stricter than a vector-dimension check: it verifies
+    the branch partition, row semantics, translated RHS values, coefficients,
+    and aggregate bounds before any multiplier is copied.
+    """
+    from fractions import Fraction
+
+    def F(value):
+        return value if isinstance(value, Fraction) else Fraction(value)
+
+    nodes = list(vertex_snapshot.get("nodes", ()))
+    if not nodes or len(set(nodes)) != len(nodes):
+        raise ValueError("vertex snapshot must contain unique graph vertices")
+    if target not in nodes:
+        raise ValueError("target missing from vertex snapshot")
+    n = len(nodes)
+    node_index = {v: i for i, v in enumerate(nodes)}
+
+    branches = list(aggregate_snapshot.get("branches", ()))
+    branch_vertices = aggregate_snapshot.get("branch_vertices", {})
+    R = len(branches)
+    if set(branch_vertices) != set(range(R)):
+        raise ValueError("aggregate branch index map is incomplete")
+    groups = [(target,)]
+    covered = set()
+    for i, branch in enumerate(branches):
+        vertices = tuple(branch.get("vertices", ()))
+        if not vertices or len(set(vertices)) != len(vertices):
+            raise ValueError("aggregate branch must contain unique vertices")
+        if tuple(branch_vertices[i]) != vertices:
+            raise ValueError("aggregate branch metadata mismatch")
+        if target in vertices or any(v not in node_index for v in vertices):
+            raise ValueError("aggregate branch contains target or unknown vertex")
+        if covered.intersection(vertices):
+            raise ValueError("aggregate branches overlap")
+        covered.update(vertices)
+        groups.append(vertices)
+    if covered != set(nodes) - {target}:
+        raise ValueError("aggregate branches do not partition V minus target")
+
+    A_a = np.asarray(aggregate_snapshot["A_ub"], dtype=object)
+    b_a = list(aggregate_snapshot["b_ub"])
+    labels = list(aggregate_snapshot["row_labels"])
+    n_a = 2 * (R + 1)
+    if A_a.shape != (len(labels), n_a) or len(b_a) != len(labels):
+        raise ValueError("aggregate snapshot dimensions are inconsistent")
+    c_a = [F(v) for v in np.asarray(aggregate_snapshot["c"], dtype=object).reshape(-1)]
+    if c_a != [Fraction(0)] * (R + 1) + [Fraction(1)] * (R + 1):
+        raise ValueError("aggregate objective vector is incompatible")
+    Aeq_a = np.asarray(aggregate_snapshot["A_eq"], dtype=object)
+    if Aeq_a.shape != (0, n_a) or len(aggregate_snapshot["b_eq"]) != 0:
+        raise ValueError("aggregate equality rows are unsupported by dual lifting")
+    bounds_a = list(aggregate_snapshot["bounds"])
+    if len(bounds_a) != n_a:
+        raise ValueError("aggregate bounds dimension mismatch")
+
+    A_v = np.asarray(vertex_snapshot["A_ub"], dtype=object)
+    b_v = list(vertex_snapshot["b_ub"])
+    labels_v = list(vertex_snapshot.get("row_labels", ()))
+    n_v = 2 * n
+    expected_vertex_rows = (n - 1) + 2 * n
+    if A_v.shape != (expected_vertex_rows, n_v) or len(b_v) != expected_vertex_rows:
+        raise ValueError("vertex snapshot dimensions are inconsistent")
+    if len(labels_v) != expected_vertex_rows:
+        raise ValueError("vertex snapshot row labels are missing or incomplete")
+    c_v = [F(v) for v in np.asarray(vertex_snapshot["c"], dtype=object).reshape(-1)]
+    if c_v != [Fraction(0)] * n + [Fraction(1)] * n:
+        raise ValueError("vertex objective vector is incompatible")
+    Aeq_v = np.asarray(vertex_snapshot["A_eq"], dtype=object)
+    if Aeq_v.shape != (0, n_v) or len(vertex_snapshot["b_eq"]) != 0:
+        raise ValueError("vertex equality rows are unsupported by dual lifting")
+
+    expected_median = [v for v in nodes if v != target]
+    median_row = {}
+    for j, v in enumerate(expected_median):
+        if tuple(labels_v[j]) != ("median_vertex", v):
+            raise ValueError("vertex median row order/labels are incompatible")
+        median_row[v] = j
+        if F(b_v[j]) != 0:
+            raise ValueError("vertex median RHS must be zero")
+        if any(F(A_v[j, n + k]) != 0 for k in range(n)):
+            raise ValueError("vertex median row contains epigraph coefficients")
+    adjustment_row = {}
+    row = n - 1
+    for v in nodes:
+        if tuple(labels_v[row]) != ("adjustment_positive", v):
+            raise ValueError("vertex positive epigraph row order is incompatible")
+        adjustment_row[(v, "positive")] = row
+        row += 1
+        if tuple(labels_v[row]) != ("adjustment_negative", v):
+            raise ValueError("vertex negative epigraph row order is incompatible")
+        adjustment_row[(v, "negative")] = row
+        row += 1
+
+    # Recover original weights from the positive epigraph RHS and check the
+    # paired negative row. This also verifies the affine x=w+z translation.
+    weights = {}
+    for v in nodes:
+        rp = adjustment_row[(v, "positive")]
+        rn = adjustment_row[(v, "negative")]
+        weights[v] = F(b_v[rp])
+        if F(b_v[rn]) != -weights[v]:
+            raise ValueError("vertex epigraph RHS values are not opposite")
+        vi = node_index[v]
+        if F(A_v[rp, vi]) != 1 or F(A_v[rp, n + vi]) != -1:
+            raise ValueError("vertex positive epigraph coefficients are incompatible")
+        if F(A_v[rn, vi]) != -1 or F(A_v[rn, n + vi]) != -1:
+            raise ValueError("vertex negative epigraph coefficients are incompatible")
+        if any(F(A_v[rp, j]) != 0 for j in range(n_v) if j not in (vi, n + vi)):
+            raise ValueError("unexpected coefficient in vertex positive epigraph row")
+        if any(F(A_v[rn, j]) != 0 for j in range(n_v) if j not in (vi, n + vi)):
+            raise ValueError("unexpected coefficient in vertex negative epigraph row")
+
+    # Every aggregate median row must map to exactly one original vertex row.
+    root_blocks = list(aggregate_snapshot.get("root_blocks", ()))
+    expected_root_medians = set()
+    root_block_ids = set()
+    for block in root_blocks:
+        block_id = block.get("id")
+        vertices = set(block.get("vertices", ()))
+        if block_id in root_block_ids:
+            raise ValueError("duplicate root-block identifier")
+        if target not in vertices or not vertices.issubset(set(nodes)):
+            raise ValueError("root-block metadata is inconsistent with vertex snapshot")
+        root_block_ids.add(block_id)
+        new_medians = vertices - {target}
+        if expected_root_medians.intersection(new_medians):
+            raise ValueError("distinct root blocks share a non-target vertex")
+        expected_root_medians.update(new_medians)
+    seen_median = set()
+    seen_epigraph = set()
+    for ri, label in enumerate(labels):
+        if not label:
+            raise ValueError("empty aggregate row label")
+        kind = label[0]
+        if kind == "block_median":
+            if len(label) != 3:
+                raise ValueError("malformed aggregate median row label")
+            block_id, q = label[1], label[2]
+            block = next((b for b in root_blocks if b.get("id") == block_id), None)
+            if block is None or q not in set(block.get("vertices", ())) - {target}:
+                raise ValueError("aggregate median label is inconsistent with root blocks")
+            if q not in median_row or q in seen_median:
+                raise ValueError("aggregate median row does not map uniquely")
+            seen_median.add(q)
+            vr = median_row[q]
+            if F(b_a[ri]) != -sum(
+                    (F(A_v[vr, node_index[v]]) * weights[v] for v in nodes),
+                    Fraction(0)):
+                raise ValueError("aggregate median RHS disagrees with vertex row")
+            for gi, group in enumerate(groups):
+                coeff = F(A_a[ri, gi])
+                if any(F(A_v[vr, node_index[v]]) != coeff for v in group):
+                    raise ValueError("median coefficients are not constant on an aggregate group")
+            if any(F(A_a[ri, j]) != 0 for j in range(R + 1, n_a)):
+                raise ValueError("aggregate median row contains epigraph coefficients")
+        elif kind in ("abs_positive", "abs_negative"):
+            if len(label) != 2:
+                raise ValueError("malformed aggregate epigraph row label")
+            gi = label[1]
+            if not isinstance(gi, int) or not 0 <= gi <= R:
+                raise ValueError("aggregate epigraph group index is invalid")
+            key = (gi, kind)
+            if key in seen_epigraph:
+                raise ValueError("duplicate aggregate epigraph row")
+            seen_epigraph.add(key)
+            expected = [Fraction(0)] * n_a
+            expected[gi] = Fraction(1 if kind == "abs_positive" else -1)
+            expected[R + 1 + gi] = Fraction(-1)
+            if [F(x) for x in A_a[ri, :]] != expected or F(b_a[ri]) != 0:
+                raise ValueError("aggregate epigraph row is malformed")
+        else:
+            raise ValueError(f"unknown aggregate row label: {label!r}")
+
+    if seen_epigraph != {(i, sign) for i in range(R + 1)
+                         for sign in ("abs_positive", "abs_negative")}:
+        raise ValueError("aggregate epigraph rows are incomplete")
+    if seen_median != expected_root_medians:
+        raise ValueError("aggregate median rows do not cover all root-block vertices")
+
+    # Verify each branch is attached to the root block named in its metadata.
+    root_block_by_id = {b.get("id"): set(b.get("vertices", ())) for b in root_blocks}
+    seen_attachments = set()
+    for branch_index, branch in enumerate(branches):
+        attachment = branch.get("attachment")
+        block_id = branch.get("block_id")
+        if (branch.get("id") != branch_index
+                or block_id not in root_block_by_id or attachment == target
+                or attachment not in root_block_by_id[block_id]
+                or attachment in seen_attachments):
+            raise ValueError("branch attachment metadata is inconsistent")
+        seen_attachments.add(attachment)
+    if seen_attachments != expected_root_medians:
+        raise ValueError("branches do not correspond to all root-block attachments")
+
+    # Verify translated delta bounds: [sum(l-w), sum(u-w)].
+    bounds_v = list(vertex_snapshot["bounds"])
+    if len(bounds_v) != n_v:
+        raise ValueError("vertex bounds dimension mismatch")
+    for gi, group in enumerate(groups):
+        lower_sum = Fraction(0)
+        upper_sum = Fraction(0)
+        for v in group:
+            vi = node_index[v]
+            lo, hi = bounds_v[vi]
+            if lo is None or hi is None:
+                raise ValueError("vertex weight bounds must be finite")
+            lower_sum += F(lo) - weights[v]
+            upper_sum += F(hi) - weights[v]
+        alo, ahi = bounds_a[gi]
+        if F(alo) != lower_sum or F(ahi) != upper_sum:
+            raise ValueError("aggregate delta bounds disagree with vertex bounds")
+        slo, shi = bounds_a[R + 1 + gi]
+        if F(slo) != 0 or shi is not None:
+            raise ValueError("aggregate epigraph bounds are incompatible")
+        for v in group:
+            vi = node_index[v]
+            tlo, thi = bounds_v[n + vi]
+            if F(tlo) != 0 or thi is not None:
+                raise ValueError("vertex epigraph bounds are incompatible")
+
+    return {"nodes": nodes, "node_index": node_index, "groups": groups,
+            "median_row": median_row, "adjustment_row": adjustment_row,
+            "weights": weights, "aggregate_rows": len(labels)}
+
+
+def lift_aggregate_dual_to_vertex_lp(aggregate_snapshot, vertex_snapshot,
+                                    aggregate_dual, target):
+    """Lift an exact aggregate-LP dual after validating snapshot compatibility.
+
+    Median multipliers are copied to corresponding root-block vertex rows
+    (zero on hanging-vertex rows). Branch epigraph and bound multipliers are
+    copied to every vertex in that branch. Before lifting, this routine checks
+    the exact affine translation, branch partition, row coefficients/RHS,
+    and translated bounds of both snapshots.
+    """
+    from fractions import Fraction
+
+    structure = _validate_dual_lift_structure(
+        aggregate_snapshot, vertex_snapshot, target)
+    nodes = structure["nodes"]
+    node_index = structure["node_index"]
+    n = len(nodes)
+    R = len(aggregate_snapshot["branches"])
+    labels = aggregate_snapshot["row_labels"]
+    y_agg = [Fraction(v) for v in aggregate_dual["inequality"]]
+    alpha_agg = [Fraction(v) for v in aggregate_dual["lower"]]
+    beta_agg = [Fraction(v) for v in aggregate_dual["upper"]]
+    if len(y_agg) != len(labels) or len(alpha_agg) != 2*(R+1) or len(beta_agg) != 2*(R+1):
+        raise ValueError("aggregate dual dimension mismatch")
+    if aggregate_dual.get("equality", []):
+        raise ValueError("aggregate dual equality multipliers are unsupported")
+    if any(v > 0 for v in y_agg) or any(v < 0 for v in alpha_agg) or any(v > 0 for v in beta_agg):
+        raise ValueError("aggregate dual signs are infeasible")
+    # Aggregate epigraph variables s_i, like vertex epigraph variables t_v,
+    # have no finite upper bound; their upper-bound multipliers must be zero.
+    if any(beta_agg[(R + 1) + i] != 0 for i in range(R + 1)):
+        raise ValueError("aggregate epigraph upper multipliers must be zero")
+    c_agg = [Fraction(v) for v in np.asarray(aggregate_snapshot["c"], dtype=object).reshape(-1)]
+    station = list(c_agg)
+    A_agg = np.asarray(aggregate_snapshot["A_ub"], dtype=object)
+    for row_index, multiplier in enumerate(y_agg):
+        for j, coefficient in enumerate(A_agg[row_index, :]):
+            station[j] -= Fraction(coefficient) * multiplier
+    for j in range(len(station)):
+        station[j] -= alpha_agg[j] + beta_agg[j]
+    if any(value != 0 for value in station):
+        raise ValueError("aggregate dual is not stationary")
+
+    median_vertices = [v for v in nodes if v != target]
+    median_index = {v: i for i, v in enumerate(median_vertices)}
+    # Original vertex LP row order: median rows, then interleaved positive and
+    # negative adjustment rows for each vertex in snapshot node order.
+    y_vertex = [Fraction(0)] * ((n-1) + 2*n)
+    for row_index, label in enumerate(labels):
+        kind = label[0]
+        if kind == "block_median":
+            vertex = label[2]
+            y_vertex[median_index[vertex]] += y_agg[row_index]
+        else:
+            aggregate_delta_index = label[1]
+            vertices = structure["groups"][aggregate_delta_index]
+            sign_offset = 0 if kind == "abs_positive" else 1
+            for vertex in vertices:
+                vi = node_index[vertex]
+                row = (n-1) + 2*vi + sign_offset
+                y_vertex[row] += y_agg[row_index]
+
+    # Lower/upper multipliers: first n entries are x bounds; last n are t
+    # lower bounds. Aggregate bound order is all deltas then all epigraphs.
+    alpha_vertex = [Fraction(0)] * (2*n)
+    beta_vertex = [Fraction(0)] * (2*n)
+    for aggregate_delta_index, vertices in enumerate(structure["groups"]):
+        for vertex in vertices:
+            vi = node_index[vertex]
+            alpha_vertex[vi] = alpha_agg[aggregate_delta_index]
+            beta_vertex[vi] = beta_agg[aggregate_delta_index]
+            abs_index = (R+1) + aggregate_delta_index
+            alpha_vertex[n+vi] = alpha_agg[abs_index]
+            beta_vertex[n+vi] = beta_agg[abs_index]
+
+    return {"inequality": y_vertex, "equality": [],
+            "lower": alpha_vertex, "upper": beta_vertex}
+
+
+def exact_block_cut_dp_certificate(G, target, weights, lower, upper, *,
+                                   max_nnz=200000, max_pivots=200000):
+    """Exact primal-dual certificate for the independently assembled DP LP."""
+    snap = build_block_cut_dp_lp_snapshot(G, target, weights, lower, upper)
+    pair = reconstruct_vertex_lp_primal_dual_exact(
+        snap, max_nnz=max_nnz, max_pivots=max_pivots)
+    if not pair.get("available"):
+        return {"status": pair.get("status"), "snapshot": snap,
+                "reconstruction": pair, "exact_certificate": False}
+    audit = fraction_audit_vertex_lp_dual(snap, pair["primal"], pair["dual"],
+                                          max_nnz=max_nnz)
+    R = len(snap["branches"])
+    delta = pair["primal"][:R+1]
+    abs_vars = pair["primal"][R+1:]
+    adjusted = dict(snap["block_cut_messages"]["weights"])
+    # Target is the unique vertex not contained in any branch.
+    target = next(v for v in snap["nodes"]
+                  if all(v not in verts for verts in snap["branch_vertices"].values()))
+    adjusted[target] += delta[0]
+    allocation_ok = True
+    for i, vertices in snap["branch_vertices"].items():
+        remaining = delta[i+1]
+        for v in vertices:
+            if remaining > 0:
+                amount = min(remaining, snap["block_cut_messages"]["upper"][v] - adjusted[v])
+            elif remaining < 0:
+                amount = -min(-remaining, adjusted[v] - snap["block_cut_messages"]["lower"][v])
+            else:
+                amount = Fraction(0)
+            adjusted[v] += amount
+            remaining -= amount
+        if remaining != 0:
+            allocation_ok = False
+    vertex_cost = sum((abs(adjusted[v] - snap["block_cut_messages"]["weights"][v])
+                       for v in snap["nodes"]), Fraction(0))
+    aggregate_cost = sum(abs_vars, Fraction(0))
+    # Independent graph-level check is intentionally performed only in the
+    # certificate path; the fast DP LP builder itself never runs all-pairs SP.
+    from .exact_graph_lp import exact_cactus_distances
+    distances = exact_cactus_distances(G)
+    target_value = sum((adjusted[v] * distances[target][v] for v in snap["nodes"]), Fraction(0))
+    vertex_median = all(target_value <= sum((adjusted[v] * distances[u][v]
+                                             for v in snap["nodes"]), Fraction(0))
+                        for u in snap["nodes"])
+    # Lift the aggregate dual to the ORIGINAL vertex LP and audit it there.
+    # Then independently reconstruct the original vertex LP as a second oracle.
+    from .exact_graph_lp import (build_exact_vertex_lp_snapshot,
+                                 exact_graph_to_lp_certificate)
+    original_w = snap["block_cut_messages"]["weights"]
+    original_lo = snap["block_cut_messages"]["lower"]
+    original_hi = snap["block_cut_messages"]["upper"]
+    vertex_snapshot = build_exact_vertex_lp_snapshot(
+        G, target, original_w, original_lo, original_hi)
+    vertex_nodes = vertex_snapshot["nodes"]
+    vertex_primal = ([adjusted[v] for v in vertex_nodes] +
+                     [abs(adjusted[v] - original_w[v]) for v in vertex_nodes])
+    lifted_dual = lift_aggregate_dual_to_vertex_lp(
+        snap, vertex_snapshot, pair["dual"], target)
+    lifted_audit = fraction_audit_vertex_lp_dual(
+        vertex_snapshot, vertex_primal, lifted_dual, max_nnz=max_nnz)
+    vertex_cert = exact_graph_to_lp_certificate(
+        G, target, original_w, original_lo, original_hi,
+        max_nnz=max_nnz, max_pivots=max_pivots)
+    aggregate_exact = bool(audit.get("exact_optimal"))
+    lifted_vertex_exact = bool(lifted_audit.get("exact_optimal"))
+    independently_reconstructed_vertex_exact = bool(
+        vertex_cert.get("graph_optimality_proved"))
+    vertex_exact = bool(lifted_vertex_exact and independently_reconstructed_vertex_exact)
+    vertex_objective = None
+    if vertex_cert.get("reconstruction", {}).get("available"):
+        vertex_objective = vertex_cert["reconstruction"].get("primal_objective")
+    objective_matches = (vertex_objective == aggregate_cost
+                         if vertex_objective is not None else False)
+    lifted_objective_matches = (
+        lifted_audit.get("primal_objective") == aggregate_cost
+        and lifted_audit.get("dual_objective") == aggregate_cost
+    )
+    exact_certificate = bool(aggregate_exact and vertex_exact
+                             and objective_matches and lifted_objective_matches)
+    graph_optimality = bool(exact_certificate and allocation_ok and vertex_median
+                            and vertex_cost == aggregate_cost)
+    return {"status": ("exact_vertex_and_aggregate_optimality"
+                       if graph_optimality else audit.get("status")),
+            "snapshot": snap,
+            "reconstruction": pair, "audit": audit,
+            "aggregate_exact_certificate": aggregate_exact,
+            "vertex_lp_exact_certificate": vertex_exact,
+            "vertex_lp_certificate": vertex_cert,
+            "lifted_vertex_dual": lifted_dual,
+            "lifted_vertex_audit": lifted_audit,
+            "aggregate_dual_lift_exact": lifted_vertex_exact,
+            "independent_vertex_reconstruction_exact": independently_reconstructed_vertex_exact,
+            "aggregate_vertex_objectives_match": objective_matches,
+            "lifted_vertex_objectives_match": lifted_objective_matches,
+            "exact_certificate": exact_certificate,
+            "aggregate_deltas": {"target": delta[0], **{i: delta[i+1] for i in range(R)}},
+            "recovered_vertex_weights": adjusted,
+            "recovery": {"allocation_exact": allocation_ok,
+                         "vertex_median_exact": vertex_median,
+                         "vertex_adjustment_cost": vertex_cost,
+                         "aggregate_objective": aggregate_cost,
+                         "costs_equal": vertex_cost == aggregate_cost},
+            "graph_optimality_proved": graph_optimality,
+            "lp_semantics": "aggregate_dual_lifted_and_audited_on_original_vertex_lp"}
+
+
+def solve_block_cut_dp(G, target, weights, lower, upper, *,
+                       certify_exact=False, max_nnz=200000, max_pivots=200000,
+                       options=None):
+    """Solve the block-cut DP aggregate LP numerically, optionally certify exactly.
+
+    A successful HiGHS status is reported as a numerical solve only.
+    ``exact_certificate`` is true only when the optional rational reconstruction
+    and graph-level recovery checks all succeed.
+    """
+    snap = build_block_cut_dp_lp_snapshot(G, target, weights, lower, upper)
+    c = np.asarray([float(x) for x in snap["c"]], dtype=float)
+    # Build the numerical HiGHS matrix directly as CSR. The exact Fraction
+    # snapshot remains the source of truth for certification; this avoids the
+    # additional dense float copy previously allocated for the numerical solve.
+    exact_A = snap["A_ub"]
+    data, row_idx, col_idx = [], [], []
+    for i, row in enumerate(exact_A):
+        for j, value in enumerate(row):
+            if value:
+                data.append(float(value)); row_idx.append(i); col_idx.append(j)
+    A = csr_matrix((data, (row_idx, col_idx)), shape=exact_A.shape,
+                   dtype=float)
+    b = np.asarray([float(x) for x in snap["b_ub"]], dtype=float)
+    bounds = [(None if lo is None else float(lo),
+               None if hi is None else float(hi)) for lo, hi in snap["bounds"]]
+    raw = linprog(c, A_ub=A, b_ub=b, bounds=bounds, method="highs", options=options)
+    result = {"success": bool(raw.success), "status": int(raw.status),
+              "message": str(raw.message), "objective": (float(raw.fun) if raw.success else None),
+              "x": (np.asarray(raw.x, dtype=float) if raw.success else None),
+              "raw_result": raw, "lp_snapshot": snap,
+              "method": "block_cut_tree_bottom_up_aggregate_lp",
+              "numerical_matrix_format": "scipy_csr",
+              "numerical_matrix_nnz": int(A.nnz),
+              "numerical_matrix_shape": tuple(A.shape),
+              "numerical_only": True, "exact_certificate": False}
+    if certify_exact and raw.success:
+        cert = exact_block_cut_dp_certificate(
+            G, target, weights, lower, upper, max_nnz=max_nnz, max_pivots=max_pivots)
+        result["exact_certificate_result"] = cert
+        result["exact_certificate"] = bool(cert.get("graph_optimality_proved"))
+        result["numerical_only"] = not result["exact_certificate"]
+    return result

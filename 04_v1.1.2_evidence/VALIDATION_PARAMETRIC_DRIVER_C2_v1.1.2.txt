@@ -1,0 +1,33 @@
+Thesis01 v1.1.2 — C2 exact parametric decomposition driver validation
+Date: 2026-11-14
+Status: research candidate; C2 scope only
+
+Implementation
+- New API: thesis01.parametric_driver.solve_parametric_decomposition_exact
+- Master: C1 coupled parametric master snapshot, solved with exact rational
+  two-phase Bland simplex after finite-lower-bound shifting.
+- Subproblems: each F_B(T, sigma_B) solved independently with Fraction.
+- Recovery: branch adjustment recovery and exact sigma_B preservation.
+- Postconditions: master feasibility, block feasibility, median inequalities,
+  bounds, exact objective identity.
+- Infeasibility: exact Phase-I infeasibility returned as `infeasible_exact`.
+
+Validation evidence
+- Full pytest suite: 155 passed.
+- New C2 driver tests: 11 passed.
+- Deterministic independent exact vertex-LP cross-check: 32/32 passed.
+- Python compileall for thesis01, tests, validation: passed.
+- All exact objective comparisons use Fraction; no floating LP solve in C2.
+
+Important scope limitation
+The current driver solves the coupled master once, then independently solves
+its block value subproblems at the master-optimal parameters. The coupled
+master is equivalent to the aggregate LP after eliminating T and sigma_B.
+This is an executable decomposition/recovery and consistency-validation path,
+not an iterative Benders algorithm. No speedup, sparse exact simplex, or
+improved worst-case complexity is claimed. The default solver is unchanged.
+
+Preservation
+- Baseline archive is not modified.
+- Accepted B archive is not modified.
+- C1 archive is not modified; C2 is a separate candidate derived from C1.

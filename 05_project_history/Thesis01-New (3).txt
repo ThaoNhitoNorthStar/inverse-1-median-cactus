@@ -1,0 +1,535 @@
+# Đánh giá các điểm còn lại khiến mã nguồn Thesis01 chưa nên nộp
+
+Tôi lấy **v1.0.13 – Sparse exact block transformation and hardened verification** làm bản chuẩn để đánh giá, vì đây là phiên bản mới nhất và có bộ kiểm thử đầy đủ nhất trong các tệp hiện có. Các tệp v1.0.10 được tải lên là tài liệu và mã nguồn của giai đoạn trước, không phải bản chuẩn cuối cùng để kết luận về trạng thái hiện tại.
+
+**Kết luận ngắn:** v1.0.13 đã đạt mức *ứng viên nghiên cứu có kiểm chứng thực nghiệm khá tốt*, nhưng chưa đạt mức *bản mã nguồn hoàn chỉnh, nhất quán, có thể tái lập độc lập và bảo vệ được mọi tuyên bố khi nộp*. Tôi vừa chạy lại bộ kiểm thử trên thư mục gói v1.0.13: **106/106 kiểm thử đạt**. Đây là bằng chứng tích cực, nhưng không giải quyết hết các vấn đề dưới đây.
+
+Tôi chia các điểm còn lại thành bốn nhóm: vấn đề phải xử lý trước khi nộp; vấn đề về chứng minh và phạm vi thuật toán; vấn đề về kiểm chứng thực nghiệm; và vấn đề về đóng gói, tái lập.
+
+## I. Những vấn đề phải xử lý trước khi nộp
+
+### 1. Tài liệu README không khớp với mã nguồn thực tế
+
+<badge color="danger">Phải sửa</badge>
+
+Đây là lỗi nhất quán cụ thể đã xác định được.
+
+- Trong `thesis01/core.py`, mặc định hiện tại là `exact_repair_max_nodes=20` và `exact_repair_max_pivots=20000`.
+- Trong `README.md`, mục 5 vẫn ghi mặc định `exact_repair_max_nodes` là **40**.
+- `CHANGELOG_v1.0.13.md` và `FINAL_RESEARCH_AUDIT_v1.0.13.md` lại mô tả giới hạn 20 nút và 20.000 pivot.
+
+Như vậy, người đọc làm theo README sẽ hiểu sai hành vi mặc định của API. Đây không phải lỗi toán học, nhưng là lỗi tài liệu phát hành và phải sửa trước khi nộp.
+
+### 2. Chưa có cấu hình đóng gói và cài đặt chuẩn
+
+<badge color="danger">Phải xử lý</badge>
+
+Gói hiện có `requirements.txt`, nhưng chưa có các tệp cấu hình đóng gói thông dụng như:
+
+- `pyproject.toml`;
+- cấu hình build/install package;
+- khai báo phiên bản package và metadata;
+- cấu hình entry point cho các lệnh CLI nếu cần.
+
+README đang hướng dẫn chạy bằng `PYTHONPATH=.`. Cách này dùng được trong thư mục dự án, nhưng chưa chứng minh rằng người khác có thể cài đặt package và sử dụng API một cách chuẩn hóa trong môi trường độc lập.
+
+Cần quyết định rõ hình thức bàn giao:
+
+1. Nếu nộp dưới dạng mã nguồn nghiên cứu: vẫn cần hướng dẫn cài đặt, cấu trúc package và lệnh chạy nhất quán.
+2. Nếu nộp như một thư viện Python: cần hoàn thiện metadata, build và kiểm thử cài đặt.
+
+### 3. Chưa có kiểm thử cài đặt sạch từ đầu đến cuối
+
+<badge color="danger">Phải xử lý</badge>
+
+Bộ kiểm thử đã đạt 106/106 trong môi trường hiện tại, nhưng điều đó không đồng nghĩa với việc một người khác có thể:
+
+1. giải nén ZIP;
+2. tạo môi trường Python mới;
+3. cài đúng các dependency;
+4. import package;
+5. chạy ví dụ;
+6. chạy toàn bộ test;
+7. tạo và xác minh chứng chỉ tối ưu;
+
+mà không cần sửa đường dẫn hoặc cấu hình thủ công.
+
+Hiện chưa có bằng chứng kiểm thử độc lập trên một máy sạch được cài đặt mới hoàn toàn. Cũng chưa có kiểm thử CI trên Windows và Linux. Đây là thiếu sót về khả năng tái lập, không phải bằng chứng rằng mã nguồn không chạy trên các hệ điều hành đó.
+
+### 4. Có tệp mã nguồn cũ gây nhập nhằng trong package
+
+<badge color="warning">Nên xử lý trước phát hành</badge>
+
+Gói v1.0.13 vẫn chứa:
+
+`thesis01_core_v1.0.10_candidate.py`
+
+Trong khi mã nguồn package thực tế nằm ở:
+
+`thesis01/core.py`
+
+Tệp cũ có thể hữu ích để lưu dấu lịch sử phát triển, nhưng đặt trong gói phát hành mà không giải thích rõ dễ khiến người nhận nhầm đây là một entry point hoặc một phiên bản thuật toán khác.
+
+Nên:
+- loại tệp này khỏi package phát hành; hoặc
+- chuyển vào thư mục `archive/` và ghi rõ không phải API được hỗ trợ.
+
+Đồng thời phải xác định duy nhất một entry point chính thức.
+
+### 5. Chưa có quy trình phát hành tái lập hoàn chỉnh
+
+<badge color="warning">Nên xử lý trước phát hành</badge>
+
+Đã có `MANIFEST.md` với SHA-256 và kích thước tệp, đây là điểm tốt. Tuy nhiên, cần chuẩn hóa thêm:
+
+- một lệnh duy nhất để dựng package từ mã nguồn;
+- một lệnh duy nhất để kiểm tra manifest;
+- một lệnh duy nhất để chạy toàn bộ test;
+- một lệnh duy nhất để chạy ví dụ chứng chỉ;
+- quy trình xác nhận ZIP sau khi dựng;
+- thông tin phiên bản Python và hệ điều hành đã dùng để xác nhận.
+
+Hiện tại các kết quả kiểm thử và benchmark được lưu thành nhiều tệp riêng, nhưng chưa được gom thành một quy trình phát hành tự động có thể chạy lại từ đầu.
+
+---
+
+## II. Những điểm còn thiếu trong chứng minh toán học và bảo đảm tính đúng đắn
+
+Đây là nhóm quan trọng nhất đối với một thuật toán dùng trong luận án. Một bộ test tốt không thể thay thế chứng minh toán học.
+
+### 6. Phạm vi định lý hiện tại chỉ là median trên đỉnh đồ thị
+
+<badge color="danger">Phải ghi rõ trong phạm vi nghiên cứu</badge>
+
+Các chứng minh hiện tại áp dụng cho:
+
+- đồ thị cactus liên thông, đơn;
+- độ dài cạnh hữu tỉ dương;
+- trọng số điều chỉnh không âm;
+- cận dưới và cận trên hữu hạn, thỏa mãn điều kiện mô hình;
+- vị trí median bị giới hạn tại **các đỉnh đồ thị**.
+
+Chưa có định lý tương ứng cho trường hợp median được phép nằm tại bất kỳ điểm nào trên phần trong của cạnh.
+
+Điều này có nghĩa là không được mô tả thuật toán hiện tại như một thuật toán giải bài toán inverse weighted 1-median trên toàn bộ không gian hình học liên tục của cactus nếu mô hình bài toán chỉ được chứng minh tại các đỉnh.
+
+Nếu đề tài nghiên cứu ban đầu yêu cầu median trên đỉnh, đây là giới hạn hợp lệ. Nếu đề tài yêu cầu median trên toàn bộ điểm của đồ thị hình học, đây là một khoảng trống toán học cần giải quyết.
+
+### 7. Chứng minh tương đương giữa bài toán gốc và LP cần được thẩm định độc lập
+
+<badge color="warning">Cần thẩm định</badge>
+
+Chuỗi chứng minh đã được xây dựng trong các tài liệu:
+
+- `GRAPH_TO_LP_EXACTNESS_v1.0.11.md`;
+- `EXACT_BLOCK_TRANSFORMATION_v1.0.12.md`.
+
+Chuỗi lập luận gồm:
+
+1. Tính đúng đắn của khoảng cách ngắn nhất chính xác.
+2. Tương đương giữa các bất đẳng thức median tại đỉnh và điều kiện \(F(target)\leq F(q)\).
+3. Điều kiện tại các đỉnh thuộc block gốc và việc bao phủ các nhánh treo.
+4. Tính tương đương của chi phí điều chỉnh theo tổng biến nhánh.
+5. Tương đương tối ưu giữa vertex LP và aggregate LP.
+6. Tính khả nghịch của phép biến đổi block.
+7. Chứng chỉ primal-dual chính xác suy ra tối ưu toàn cục.
+
+Đây là cấu trúc chứng minh phù hợp, nhưng vẫn cần một vòng thẩm định độc lập tập trung vào các điểm dễ sai:
+
+- Các nhánh treo có thực sự được bao phủ đầy đủ bởi các bất đẳng thức tại block gốc trong mọi trường hợp cactus hay không?
+- Việc gom trọng số thành biến tổng có bảo toàn đầy đủ miền khả thi khi các cận dưới và cận trên khác nhau hay không?
+- Phép phân bổ lại độ điều chỉnh cùng dấu có luôn tồn tại với mọi giá trị tổng khả thi hay không?
+- Các trường hợp chu trình có cung bằng nhau, điểm đối diện và nhiều đường đi ngắn nhất đã được xử lý đầy đủ trong chứng minh hay mới được xử lý trong mã?
+- Hai chiều ánh xạ giữa LP gốc và LP aggregate có bảo toàn cả tính khả thi lẫn giá trị mục tiêu hay không?
+
+Các tài liệu hiện tại đã trình bày lập luận cho các điểm này, nhưng chưa có xác nhận từ một người thẩm định toán học độc lập. Tôi không xem việc chưa có xác nhận đó là bằng chứng chứng minh sai; đây là rủi ro chưa được loại bỏ trước khi bảo vệ.
+
+### 8. Chưa có chứng minh hình thức bằng proof assistant
+
+<badge color="warning">Nâng cấp độ tin cậy</badge>
+
+Chưa có bản formalization bằng Lean, Coq hoặc một hệ thống chứng minh hình thức khác.
+
+Điều này không phải điều kiện bắt buộc đối với mọi luận án thuật toán. Tuy nhiên, nếu muốn tuyên bố mức bảo đảm hình thức rất cao, hiện tại vẫn còn khoảng cách giữa:
+
+- chứng minh toán học viết bằng văn bản;
+- kiểm tra đại số chính xác bằng `Fraction`;
+- chứng minh hình thức được máy kiểm tra độc lập.
+
+Không nên đánh đồng ba mức này.
+
+### 9. Chứng chỉ chính xác chưa được bảo đảm cho mọi lần chạy thành công
+
+<badge color="danger">Phải trình bày rõ trong API và kết quả thực nghiệm</badge>
+
+Đây là giới hạn quan trọng về mặt thuật toán.
+
+Mã nguồn có hai lớp:
+
+- Bộ giải số sử dụng SciPy/HiGHS trên biểu diễn số thực.
+- Bộ kiểm tra chính xác sử dụng số hữu tỉ để kiểm tra primal, dual, stationarity, complementary slackness và zero gap.
+
+Hai lớp này không đồng nhất.
+
+Một lần chạy solver trả về thành công không tự động có nghĩa là đã có chứng chỉ tối ưu chính xác. Cơ chế sửa chính xác tự động hiện bị giới hạn mặc định ở 20 đỉnh và 20.000 pivot.
+
+Do đó, với các trường hợp lớn hơn hoặc trường hợp vượt giới hạn tài nguyên:
+
+- có thể thu được nghiệm số;
+- có thể kiểm tra tính khả thi số;
+- nhưng chưa chắc dựng được chứng chỉ tối ưu chính xác.
+
+Đây không phải lý do phải loại bỏ bộ giải số. Nhưng mã nguồn và báo cáo phải phân biệt rõ tối thiểu ba trạng thái:
+
+1. Bộ giải số thành công.
+2. Nghiệm đã qua kiểm tra khả thi.
+3. Nghiệm được chứng nhận tối ưu chính xác.
+
+Không được báo cáo trạng thái 1 hoặc 2 như trạng thái 3.
+
+### 10. Chưa có bảo đảm hiệu năng trong trường hợp xấu nhất
+
+<badge color="warning">Cần giới hạn tuyên bố độ phức tạp</badge>
+
+Một số thành phần đã có cải tiến đáng kể:
+
+- \(D\) và \(DH\) lưu dưới dạng sparse rational rows;
+- \(H\) được biểu diễn bằng kernel chính xác;
+- bộ biến đổi block có lưu trữ hữu tỉ thưa/ẩn.
+
+Tuy nhiên:
+
+- Kiểm tra đồng nhất thức từng hệ số vẫn có thời gian \(O(k^2)\).
+- Xuất ma trận dense cho solver vẫn có thể cần bộ nhớ \(O(k^2)\).
+- Dựng exact original vertex LP vẫn sử dụng cấu trúc dày và có thể tốn kém.
+- Simplex hữu tỉ có thể tăng rất nhanh về kích thước tử số, mẫu số và số pivot.
+
+Các benchmark hiện tại chứng minh rằng chương trình chạy được trên những bộ dữ liệu đã thử, không chứng minh một cận thời gian hoặc bộ nhớ xấu nhất cho mọi cactus.
+
+### 11. Chưa có chứng minh độ phức tạp đầy đủ cho toàn bộ pipeline
+
+Cần có một bảng phân tích riêng cho từng bước:
+
+| Thành phần | Điều cần làm rõ |
+|---|---|
+| Kiểm tra cactus | Cận thời gian và bộ nhớ theo \(n,m\) |
+| Tính khoảng cách | Cận chính xác của all-sources Dijkstra |
+| Dựng vertex LP | Số biến, số ràng buộc, bộ nhớ |
+| Dựng aggregate LP | Cận theo số block và kích thước block |
+| Phép biến đổi \(D,H,DH\) | Cận theo kích thước chu trình và số block |
+| Bộ giải số | Phụ thuộc solver, không nên gán cận đa thức nếu chưa chứng minh |
+| Exact simplex | Cần tách số pivot và độ dài bit |
+| Independent verifier | Cận theo số đỉnh, số cạnh và độ dài biểu diễn hữu tỉ |
+
+Hiện có một số phân tích cục bộ và benchmark, nhưng chưa có một phân tích độ phức tạp hoàn chỉnh, thống nhất cho toàn bộ API.
+
+---
+
+## III. Những điểm còn thiếu trong kiểm chứng thực nghiệm
+
+### 12. Chưa có fuzzing có hệ thống trên toàn bộ họ cactus
+
+<badge color="danger">Cần bổ sung trước khi tuyên bố độ tin cậy cao</badge>
+
+Hiện đã có:
+- các bộ test cây, chu trình, cactus nhiều chu trình;
+- trường hợp cạnh có tỷ lệ độ dài cực đoan;
+- trường hợp mẫu số hữu tỉ lớn;
+- trường hợp cận chặt, cận cố định;
+- nghiệm tối ưu không duy nhất và suy biến;
+- kiểm tra mutation;
+- 500 trường hợp randomized validation.
+
+Nhưng chưa có một chiến dịch fuzzing/property-based có hệ thống trên toàn bộ họ cactus.
+
+Cần tạo dữ liệu ngẫu nhiên có kiểm soát theo các chiều độc lập:
+
+- số block;
+- số chu trình;
+- độ dài chu trình;
+- số nhánh treo;
+- vị trí target;
+- độ dài cạnh;
+- độ lớn và cấu trúc phân số của trọng số;
+- độ rộng khoảng điều chỉnh;
+- mức suy biến của nghiệm.
+
+Sau đó kiểm tra các bất biến toán học và đối chiếu nhiều cách dựng mô hình độc lập.
+
+### 13. Oracle vét cạn hiện chỉ bao phủ một số trường hợp nhỏ
+
+<badge color="warning">Cần mở rộng</badge>
+
+Oracle lưới hữu tỉ đã khớp trên ba trường hợp:
+
+- path3;
+- triangle3;
+- cycle4.
+
+Oracle lưới số nguyên cũng khớp trên ba trường hợp nhỏ.
+
+Đây là bằng chứng độc lập có giá trị, nhưng không thể thay thế việc kiểm tra trên những cấu trúc cactus phức tạp hơn. Oracle lưới hữu hạn cũng không chứng minh được tối ưu liên tục nếu chỉ xét các điểm trên lưới.
+
+Cần bổ sung các trường hợp có nhiều chu trình nối qua articulation vertices, chu trình lồng theo cấu trúc block-tree và nhiều nhánh có cận điều chỉnh khác nhau.
+
+### 14. So sánh ba formulation còn quá ít trường hợp
+
+<badge color="warning">Cần mở rộng</badge>
+
+Các so sánh:
+
+- original vertex LP;
+- aggregate LP;
+- transformed LP;
+
+hiện được báo cáo trên một số trường hợp nhỏ \(n=7,10,13\).
+
+Cần mở rộng sang:
+
+- cây lớn;
+- cactus có nhiều chu trình;
+- cactus có một chu trình rất dài;
+- cactus có nhiều chu trình nhỏ;
+- chu trình có độ dài cạnh cực đoan;
+- nhiều nghiệm tối ưu;
+- trường hợp gần suy biến;
+- trường hợp có cận điều chỉnh gần như cố định.
+
+Cần báo cáo không chỉ objective mà cả:
+- trạng thái solver;
+- residual primal;
+- residual dual nếu có;
+- sai lệch giữa các formulation;
+- thời gian;
+- bộ nhớ;
+- tỷ lệ trường hợp có chứng chỉ chính xác.
+
+### 15. Chưa có benchmark tái lập độc lập theo phần cứng
+
+<badge color="warning">Cần bổ sung nếu tuyên bố hiệu năng</badge>
+
+Các benchmark hiện tại có số liệu cụ thể, trong đó có trường hợp đến 2.001 đỉnh và 6.003 biến LP.
+
+Tuy nhiên, chưa có:
+- benchmark lặp nhiều lần để thống kê độ phân tán;
+- thông tin chuẩn hóa môi trường phần cứng/phần mềm đầy đủ;
+- benchmark trên máy khác;
+- so sánh với baseline độc lập được chọn theo cùng điều kiện.
+
+Do đó, chưa nên dùng các con số hiện tại để tuyên bố thuật toán vượt trội về hiệu năng so với các phương pháp khác.
+
+### 16. Chưa có kiểm thử property-based cho các bất biến biến đổi
+
+Các kiểm thử mutation hiện đã kiểm tra thay đổi \(D,H,DH,Da\) và xác nhận bị phát hiện. Nhưng cần mở rộng sang kiểm thử tự động sinh ma trận/cấu trúc block hợp lệ và kiểm tra:
+
+\[
+DH=D H,\qquad Da=D a,
+\]
+
+cũng như tính khả nghịch của \(D\), tính tương đương của hệ phương trình trước và sau biến đổi.
+
+Điểm cần chú ý là không chỉ kiểm tra trường hợp đúng; phải sinh cả trường hợp gần suy biến, mẫu số lớn, khoảng cách cung gần \(L/2\), và các trường hợp bằng chính xác \(L/2\).
+
+---
+
+## IV. Những điểm còn thiếu về bộ kiểm tra, API và chất lượng mã nguồn
+
+### 17. Hash ràng buộc dữ liệu đầu vào vẫn là tùy chọn
+
+<badge color="warning">Cần sửa nếu dùng chứng chỉ để bàn giao độc lập</badge>
+
+`independent_verifier.py` hỗ trợ:
+
+- `schema_version: 1`;
+- `problem_sha256`;
+- giới hạn tài nguyên cho số đỉnh, số cạnh và kích thước phân số.
+
+Nhưng hash hiện vẫn là tùy chọn để duy trì tương thích với chứng chỉ cũ.
+
+Điều này có nghĩa:
+
+- Nếu chứng chỉ có hash, verifier có thể phát hiện dữ liệu bài toán bị thay đổi so với dữ liệu được hash.
+- Nếu chứng chỉ không có hash, verifier vẫn kiểm tra tính đúng đắn của chứng chỉ đối với dữ liệu nhận được, nhưng không xác nhận được dữ liệu đó có phải chính xác là bài toán ban đầu mà người tạo chứng chỉ dự định hay không.
+
+Đối với quy trình nộp và bàn giao kết quả, nên yêu cầu hash bắt buộc trong schema chính thức, đồng thời giữ chế độ tương thích cũ ở một chế độ riêng.
+
+### 18. Chưa có giao thức chứng chỉ đầu ra thống nhất cho toàn bộ pipeline
+
+Hiện có ví dụ chứng chỉ độc lập và verifier CLI. Tuy nhiên, cần hoàn thiện hợp đồng dữ liệu giữa:
+
+1. đầu vào bài toán;
+2. kết quả solver;
+3. nghiệm primal;
+4. nghiệm dual;
+5. chứng chỉ exact;
+6. verifier độc lập;
+7. báo cáo cuối cùng.
+
+Đặc biệt cần xác định rõ:
+- Trường hợp không có dual chính xác thì xuất gì?
+- Trường hợp solver thành công nhưng exact repair vượt giới hạn thì xuất trạng thái nào?
+- Trường hợp không khả thi thì phân biệt thế nào với trường hợp solver thất bại?
+- Chứng chỉ phải lưu thứ tự đỉnh, thứ tự biến và quy ước dấu dual ra sao?
+- Có cách nào tái dựng kết quả từ chứng chỉ mà không cần chạy lại solver hay không?
+
+Tài liệu verifier đã mô tả một phần hợp đồng này, nhưng chưa phải một đặc tả giao thức hoàn chỉnh cho toàn bộ API.
+
+### 19. Chưa có kiểm tra bảo mật và độ bền khi nhận dữ liệu không đáng tin cậy
+
+Verifier đã có giới hạn tài nguyên và kiểm tra kích thước phân số. Đây là một bước tốt.
+
+Tuy nhiên, chưa có báo cáo kiểm tra bảo mật chuyên biệt đối với:
+- JSON đầu vào có kích thước rất lớn;
+- cấu trúc dữ liệu lồng sâu;
+- số hữu tỉ có tử và mẫu rất lớn;
+- đồ thị có cấu trúc bất thường;
+- dữ liệu bị lỗi có chủ đích;
+- thời gian chạy và bộ nhớ trong các trường hợp tấn công từ chối dịch vụ.
+
+Nếu chỉ nộp mã nguồn nghiên cứu để hội đồng chạy trên dữ liệu kiểm soát được thì đây không phải điều kiện toán học bắt buộc. Nếu công bố thành công cụ dùng chung, cần xử lý nghiêm túc hơn.
+
+### 20. Chưa có chính sách rõ ràng về phiên bản và tương thích API
+
+Các phiên bản v1.0.10–v1.0.13 có nhiều thay đổi về:
+- exact repair;
+- biểu diễn sparse;
+- exact input;
+- verifier;
+- cách phân loại kết quả.
+
+Cần có tài liệu mô tả:
+- API công khai được hỗ trợ;
+- tham số mặc định;
+- kiểu dữ liệu đầu vào và đầu ra;
+- ý nghĩa từng trạng thái kết quả;
+- các thay đổi không tương thích giữa các phiên bản.
+
+Đặc biệt, phải đảm bảo các tài liệu cũ không khiến người dùng hiểu nhầm rằng tính năng của phiên bản trước vẫn còn nguyên trong phiên bản mới.
+
+### 21. Dependency chưa được khóa phiên bản
+
+`requirements.txt` hiện sử dụng các điều kiện dạng tối thiểu, ví dụ:
+
+- `networkx>=3.3`;
+- `numpy>=2.0`;
+- `scipy>=1.13`;
+- `pytest>=8.0`.
+
+Cách khai báo này cho phép cài phiên bản mới hơn, nhưng không đảm bảo hai người cài vào hai thời điểm khác nhau có môi trường hoàn toàn giống nhau.
+
+Nên bổ sung một lock file hoặc cấu hình môi trường kiểm thử được khóa phiên bản. Cần tách dependency chạy thuật toán và dependency chỉ dùng để test nếu phù hợp.
+
+### 22. Chưa có báo cáo coverage và kiểm tra chất lượng mã nguồn độc lập
+
+106 test đạt là tốt, nhưng chưa có số liệu về:
+
+- statement coverage;
+- branch coverage;
+- các nhánh xử lý lỗi chưa được thực thi;
+- kiểm tra kiểu tĩnh;
+- lint;
+- kiểm tra phụ thuộc vòng;
+- kiểm tra API công khai.
+
+Đặc biệt, mã `core.py` hiện có kích thước lớn. Cần đánh giá khả năng bảo trì và tách module hợp lý, tránh để logic dựng LP, biến đổi, giải số, exact repair và xác minh kết quả phụ thuộc quá chặt vào nhau.
+
+Không nhất thiết phải tái cấu trúc toàn bộ trước khi nộp, nhưng phải biết rõ những nhánh quan trọng nào chưa được kiểm thử.
+
+### 23. Chưa có giấy phép và thông tin trích dẫn phần mềm
+
+Gói hiện chưa có `LICENSE` và `CITATION.cff`.
+
+Nếu đây là mã nguồn do tác giả tự phát triển, cần xác định:
+- quyền sử dụng;
+- quyền sao chép và sửa đổi;
+- cách trích dẫn phần mềm;
+- tác giả và phiên bản;
+- nguồn gốc các thành phần phụ thuộc.
+
+Đây là phần hoàn thiện hồ sơ phần mềm, không ảnh hưởng trực tiếp đến chứng minh tối ưu.
+
+---
+
+# V. Tổng hợp mức độ ưu tiên
+
+Dưới đây là danh sách tôi đề xuất dùng làm tiêu chí kiểm tra trước khi khóa bản nộp.
+
+| Mã | Vấn đề | Mức độ | Điều kiện để đóng |
+|---|---|---|---|
+| P01 | README sai mặc định exact repair | Bắt buộc | Đồng bộ 20 nút, 20.000 pivot |
+| P02 | Chưa có cấu hình cài đặt chuẩn | Bắt buộc | Cài được package theo hướng dẫn chính thức |
+| P03 | Chưa kiểm thử trên môi trường sạch | Bắt buộc | Tái lập toàn bộ quy trình từ đầu |
+| P04 | Tệp mã nguồn v1.0.10 gây nhập nhằng | Bắt buộc | Chỉ rõ hoặc loại bỏ entry point cũ |
+| P05 | Phạm vi định lý chưa bao gồm median trong lòng cạnh | Bắt buộc về phạm vi | Xác định đúng bài toán nghiên cứu được giải |
+| P06 | Chưa có thẩm định độc lập chứng minh | Rất quan trọng | Có biên bản rà soát từng bổ đề và định lý |
+| P07 | Nghiệm số chưa đồng nghĩa chứng chỉ exact | Bắt buộc | Phân loại trạng thái đầu ra rõ ràng |
+| P08 | Chưa có phân tích độ phức tạp toàn pipeline | Rất quan trọng | Có cận theo kích thước đầu vào và độ dài bit |
+| P09 | Exact LP còn dày và có thể tốn kém | Rất quan trọng | Định lượng giới hạn và mô tả đúng phạm vi |
+| P10 | Chưa có fuzzing toàn diện trên cactus | Rất quan trọng | Có chiến dịch sinh dữ liệu và kiểm tra bất biến |
+| P11 | Oracle hữu hạn còn ít trường hợp | Quan trọng | Mở rộng họ cấu trúc và đối chiếu độc lập |
+| P12 | So sánh ba formulation còn ít | Quan trọng | Mở rộng benchmark có kiểm soát |
+| P13 | Chưa có CI đa nền tảng | Quan trọng | Chạy sạch trên Windows và Linux |
+| P14 | Hash chứng chỉ chưa bắt buộc | Quan trọng | Chuẩn hóa schema chứng chỉ phát hành |
+| P15 | Chưa có giao thức chứng chỉ hoàn chỉnh | Quan trọng | Đặc tả đầu vào, đầu ra, lỗi và trạng thái |
+| P16 | Chưa có kiểm tra bảo mật chuyên biệt | Tùy mục tiêu bàn giao | Có báo cáo kiểm thử dữ liệu không đáng tin cậy |
+| P17 | Dependency chưa khóa | Quan trọng | Có môi trường tái lập |
+| P18 | Chưa có coverage/lint/type check | Quan trọng | Có báo cáo chất lượng mã |
+| P19 | Chưa có LICENSE/CITATION | Hoàn thiện phát hành | Bổ sung thông tin quyền và trích dẫn |
+| P20 | Chưa có proof assistant | Nâng cao | Formalize nếu mục tiêu yêu cầu bảo đảm hình thức |
+
+## VI. Những điểm nào thực sự ngăn cản việc nộp?
+
+Tôi phân biệt ba tình huống:
+
+**Nếu nộp mã nguồn kèm luận án để hội đồng kiểm tra:** các điểm P01–P08 là những việc cần ưu tiên xử lý. Trong đó P05 và P07 là vấn đề cốt lõi về tính đúng đắn của tuyên bố khoa học; P01–P04 là vấn đề về chất lượng và khả năng tái lập của bản bàn giao.
+
+**Nếu công bố phần mềm như một sản phẩm nghiên cứu có thể tái sử dụng:** cần xử lý thêm P09–P19, đặc biệt là hiệu năng, CI, giao thức chứng chỉ, dependency và giấy phép.
+
+**Nếu muốn tuyên bố đây là một kết quả được chứng minh hình thức ở mức rất cao:** cần xem xét thêm P20 và thẩm định toán học độc lập. Tuy nhiên, proof assistant không phải điều kiện bắt buộc đối với mọi luận án.
+
+## VII. Đánh giá cuối cùng
+
+<box border radius="lg" padding={3} gap={2}>
+  <title size="lg">Trạng thái v1.0.13</title>
+  <row align="center" justify="between">
+    **Bộ kiểm thử hiện có**
+    <badge color="success">106/106 đạt</badge>
+  </row>
+  <row align="center" justify="between">
+    **Biến đổi block chính xác**
+    <badge color="success">Đã kiểm tra</badge>
+  </row>
+  <row align="center" justify="between">
+    **Verifier primal-dual độc lập**
+    <badge color="success">Đã có</badge>
+  </row>
+  <row align="center" justify="between">
+    **Tính tái lập trên máy sạch**
+    <badge color="warning">Chưa xác nhận</badge>
+  </row>
+  <row align="center" justify="between">
+    **Thẩm định chứng minh độc lập**
+    <badge color="warning">Chưa có</badge>
+  </row>
+  <row align="center" justify="between">
+    **Đảm bảo exact cho mọi nghiệm solver**
+    <badge color="danger">Chưa đạt</badge>
+  </row>
+  <row align="center" justify="between">
+    **Phạm vi median liên tục trên cạnh**
+    <badge color="danger">Ngoài phạm vi</badge>
+  </row>
+</box>
+
+**Nhận định của tôi:** Không nên viết lại thuật toán từ đầu. Phần lõi hiện tại đã có nền tảng đáng kể: mô hình LP, phép biến đổi block hữu tỉ, kiểm tra tính khả nghịch, dựng chứng chỉ primal-dual và verifier độc lập. Hướng đúng là giữ nguyên bản v1.0.13 làm mốc, sau đó đóng các vấn đề còn lại có thứ tự, không phá vỡ những phần đã kiểm chứng.
+
+Tôi đề xuất thứ tự thực hiện:
+
+1. **Đóng lỗi phát hành và tài liệu:** P01–P04, P14, P17–P19.
+2. **Đóng tính đúng đắn và khả năng chứng nhận:** P05–P08, P15.
+3. **Đóng kiểm chứng thực nghiệm:** P10–P13.
+4. **Nâng cấp độ bảo đảm:** P09, P16, P20.
+
+Có một điều tôi muốn nhấn mạnh: **không được nâng trạng thái của một nghiệm số thành nghiệm tối ưu chính xác chỉ để làm cho báo cáo có vẻ hoàn chỉnh**. Đây là ranh giới quan trọng nhất cần giữ trong toàn bộ quá trình hoàn thiện Thesis01.
+
+Bước tiếp theo hợp lý nhất là xử lý lần lượt P01–P08 trên một nhánh phát triển mới, giữ nguyên ZIP v1.0.13 và chỉ tạo bản phát hành kế tiếp sau khi các tiêu chí đóng lỗi được kiểm tra lại.

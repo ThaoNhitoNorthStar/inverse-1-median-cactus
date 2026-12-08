@@ -1,0 +1,98 @@
+Đã áp dụng nguyên tắc mới: **task nào bị chặn và không có đường xử lý thực tế thì cắt khỏi phạm vi, không chờ, không đánh dấu PASS giả.** Tôi cũng đã kiểm tra được một nhánh công việc độc lập có thể tiếp tục ngay.
+
+## Kết quả kiểm tra vừa hoàn thành
+
+<box border radius="lg" padding={3} gap={2}>
+  <row align="center" justify="between">
+    **v1.0.10 review candidate**
+    <badge color="success">54/54 tests</badge>
+  </row>
+  - ZIP integrity: đạt.
+  - Manifest: 18/18 hash khớp.
+  - Hai bản core bên trong ZIP: giống byte.
+  - `compileall`: đạt.
+  - SHA-256 ZIP: `eb1f03bf6cf452771df2e41ec55e8fc399e7ed3149a1eec05ace7817ec8b31a6`.
+  <divider color="subtle"/>
+  <row align="center" justify="between">
+    **v1.0.10 dual-lift progress ZIP**
+    <badge color="danger">CẮT</badge>
+  </row>
+  - ZIP đọc được nhưng manifest chỉ khớp 15/18.
+  - Ba mục sai hash: `AUDIT_REPORT_v1.0.10.md` và hai bản core.
+  - Không dùng làm release candidate.
+  <divider color="subtle"/>
+  <row align="center" justify="between">
+    **v1.1.2 G0.2–G0.4**
+    <badge color="danger">CẮT</badge>
+  </row>
+  - Không tiếp tục chờ byte gốc của baseline, B và C2.
+  - Cắt các kết luận phụ thuộc lineage chính xác của ba archive đó.
+</box>
+
+Có thêm một kiểm tra độc lập: tệp `test_dual_fraction_audit_candidate.py` đạt 4/4 trên standalone source được tải lên. Tuy nhiên standalone source có SHA khác core trong review ZIP, nên tôi giữ hai kết quả ở hai nhánh riêng, không cộng thành một bộ test.
+
+**Lưu ý:** v1.0.10 review candidate vẫn chỉ là bản review, không phải bản phát hành đã chứng nhận toán học đầy đủ. Tôi không chuyển tên hoặc nâng nó thành v1.1.2.
+
+Tôi đã tạo hồ sơ ghi nhận quyết định cắt và kết quả kiểm tra:
+
+[Download hồ sơ Execution Disposition](sandbox:/mnt/data/Thesis01_execution_disposition_2026-11-22.md)
+
+Đã tiếp tục thực hiện theo nguyên tắc **không chờ task bị chặn**. Có một bản candidate mới đã được sửa, đóng gói và kiểm tra lại từ chính archive sau khi giải nén.
+
+## 1. Candidate mới
+
+<box border radius="lg" padding={3} gap={2}>
+  <row align="center" justify="between">
+    **v1.0.10 Recovery-fix Candidate**
+    <badge color="success">55/55 tests</badge>
+  </row>
+  <title size="2xl" color="success" tabularNums>55/55</title>
+  - ZIP integrity: PASS.
+  - Manifest: 18/18 hash khớp.
+  - Compileall: PASS.
+  - Đã thêm regression test cho trường hợp sai lệch một ULP tại biên nhánh.
+  - SHA-256: `7b01b0d1fec3c151adbd9af89234be0cca139b61859bfe6c3128da6c692872cc`.
+
+  [Tải archive Recovery-fix Candidate](sandbox:/mnt/data/Thesis01_v1.0.10_recoveryfix_candidate.zip)
+</box>
+
+**Sửa lỗi cụ thể:** trước đây recovery có thể coi một giá trị chỉ gần biên trong 8 ULP là đúng bằng biên, làm sai tổng điều chỉnh và chi phí một lượng nhỏ. Tôi đã sửa để chỉ snap khi giá trị bằng chính xác endpoint theo biểu diễn floating-point, rồi thêm test hồi quy. Bản mới đạt 55/55.
+
+Lưu ý: recovery vẫn là số học floating-point, chưa phải recovery hữu tỉ chính xác. Candidate vẫn chưa phải bản phát hành được chứng nhận toán học đầy đủ.
+
+## 2. Trạng thái các gói công việc
+
+| Gói | Kết quả hiện tại |
+|---|---|
+| Gói 1 — B1–B6 | <badge color="success">Static audit hoàn tất</badge> |
+| Gói 2 — B7 dual lifting | <badge color="danger">Cắt</badge> |
+| Gói 3 — Exact certificate | <badge color="warning">Giữ snapshot audit; cắt graph-level claim</badge> |
+| Gói 4 — Bridge/cycle transform | <badge color="success">Static audit + 200 cases</badge> |
+| Gói 5 — Recovery | <badge color="success">Đã sửa và kiểm thử</badge> |
+| Gói 6 — API/complexity | <badge color="success">Audit hoàn tất</badge> |
+| Gói 7.1 — Benchmark protocol | <badge color="danger">Cắt</badge> |
+
+Các task G0.2–G0.4 của v1.1.2 và các kết luận phụ thuộc lineage B/C2 cũng đã được cắt khỏi phạm vi hoạt động. Không thay thế âm thầm bằng archive khác.
+
+## 3. Hồ sơ kết quả
+
+- [B1–B6: kiểm toán toán học và lỗi recovery](sandbox:/mnt/data/Thesis01_Goi1_B1-B6_static_audit_2026-11-22.md)
+- [Bridge/cycle transform: kiểm toán và 200 trường hợp](sandbox:/mnt/data/Thesis01_Goi4_bridge_cycle_static_audit_2026-11-22.md)
+- [API và phân tích độ phức tạp](sandbox:/mnt/data/Thesis01_Goi6_API_complexity_audit_2026-11-22.md)
+- [Execution Disposition Rev2 — trạng thái và quyết định cắt task](sandbox:/mnt/data/Thesis01_execution_disposition_2026-11-22_rev2.md)
+
+## 4. Chọn hướng tiếp tục
+
+Các lựa chọn dưới đây chỉ xác định thứ tự ưu tiên; các task không thể chứng minh sẽ tiếp tục bị cắt, không chờ.
+
+{@body const [next,setNext] = DIL.useState("release")}
+<box border radius="lg" padding={3} gap={3}>
+  **Bạn muốn ưu tiên phần nào tiếp theo?**
+  <radio-group direction="col" value={next} onChange={setNext}>
+    <radio value="release">Hoàn thiện Gói 7: version matrix, evidence register, README và hồ sơ candidate.</radio>
+    <radio value="math">Tiếp tục rà soát sâu các chứng minh và giới hạn toán học còn giữ lại.</radio>
+    <radio value="api">Tiếp tục hoàn thiện API, error handling và kiểm thử hồi quy.</radio>
+    <radio value="all">Tự động làm tất cả các phần còn khả thi theo đúng thứ tự phụ thuộc.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn(next==="all"?"Tiếp tục tự động tất cả task còn khả thi của Thesis01 theo thứ tự phụ thuộc; task nào không thể hoàn tất thì cắt, không chờ.":next==="release"?"Ưu tiên hoàn thiện Gói 7: version matrix, evidence register, README và hồ sơ candidate.":next==="math"?"Ưu tiên rà soát sâu các chứng minh và giới hạn toán học còn giữ lại.":"Ưu tiên hoàn thiện API, error handling và kiểm thử hồi quy.")}>Gửi lựa chọn</button>
+</box>

@@ -1,0 +1,327 @@
+# CHƯƠNG X. THUẬT TOÁN PHÂN RÃ THEO CÂY KHỐI-KHỚP CHO BÀI TOÁN INVERSE VERTEX 1-MEDIAN TRÊN CACTUS GRAPH
+
+## 1. Phát biểu bài toán và phạm vi
+
+Cho đồ thị vô hướng liên thông, đơn, cactus \(G=(V,E)\). Mỗi cạnh có độ dài hữu tỉ dương \(\ell_e>0\). Mỗi đỉnh có trọng số ban đầu \(w_v\) và cận hữu hạn \(l_v,u_v\), thỏa
+
+\[
+0\le l_v\le w_v\le u_v<\infty.
+\]
+
+Với đỉnh đích \(r\), bài toán inverse vertex 1-median là
+
+\[
+\min_x\sum_{v\in V}|x_v-w_v|
+\]
+
+sao cho \(l_v\le x_v\le u_v\) và
+
+\[
+\sum_{v\in V}x_vd_G(r,v)\le
+\sum_{v\in V}x_vd_G(q,v),\qquad\forall q\in V.
+\]
+
+Median được xét trên tập đỉnh, không phải trên toàn bộ điểm liên tục của các cạnh. Đặt \(z_v=x_v-w_v\), và dùng epigraph \(t_v\) với \(z_v-t_v\le0\), \(-z_v-t_v\le0\), \(t_v\ge0\).
+
+## 2. Cây khối-khớp và phân hoạch nhánh
+
+### 2.1. Định lý incidence tree (B1)
+
+Một **block** của đồ thị liên thông được hiểu là một thành phần hai-liên-thông cực đại; mỗi cầu được xem là một block hai đỉnh. Với đồ thị chỉ có một đỉnh và không có cạnh, tập block là rỗng.
+
+Xét đồ thị incidence mở rộng
+
+\[
+\mathcal T=(V\mathbin{\dot\cup}\mathcal B,E_{\rm inc}),
+\qquad (v,B)\in E_{\rm inc}\Longleftrightarrow v\in V(B),
+\]
+
+trong đó hai lớp nút được gắn nhãn phân biệt để tránh đồng nhất một đỉnh gốc với một block.
+
+**Định lý B1.** Nếu \(G\) liên thông thì \(\mathcal T\) là cây.
+
+**Chứng minh.** Định lý cây block-cut chuẩn phát biểu rằng đồ thị có các nút là articulation vertices và các block, với cạnh biểu diễn quan hệ thuộc block, là một cây khi đồ thị gốc liên thông. Trong incidence graph \(\mathcal T\), ta bổ sung mọi đỉnh không phải articulation vertex. Mỗi đỉnh như vậy thuộc đúng một block, nên trong \(\mathcal T\) nó có bậc một và chỉ là một lá gắn vào nút block duy nhất. Việc thêm các lá không tạo chu trình và không phá tính liên thông. Do đó \(\mathcal T\) là cây.
+
+Nếu \(|V|=1\), \(\mathcal B=\varnothing\) và \(\mathcal T\) chỉ gồm nút đỉnh duy nhất; đồ thị một nút là cây. Điều này bao phủ trường hợp suy biến. Với cactus đơn, mỗi block có cạnh là một bridge hoặc một chu trình đơn, nên mô tả trên áp dụng trực tiếp. \(\square\)
+
+Lưu ý: trong định nghĩa block-cut chuẩn, các đỉnh không phải articulation vertex thường không được biểu diễn thành nút riêng. Incidence graph ở đây là phiên bản mở rộng bằng cách thêm các lá tương ứng; không được nhầm hai cách biểu diễn này.
+
+### 2.2. Phân hoạch nhánh (B2)
+
+Gốc hóa \(\mathcal T\) tại nút đỉnh \(r\). Với mỗi block \(B\) kề \(r\), và mỗi đỉnh \(a\in V(B)\setminus\{r\}\), gọi \(S_a\) là tập các nút-đỉnh gốc của cây con có gốc tại nút incidence \(a\). Đánh chỉ số các nhánh này thành \(S_1,\ldots,S_R\), và ký hiệu \(a_i\) là attachment vertex của \(S_i\).
+
+**Bổ đề B2.**
+
+\[
+V\setminus\{r\}=\dot\bigcup_{i=1}^{R}S_i.
+\]
+
+**Chứng minh.** Với mỗi \(v\ne r\), đường đi duy nhất từ nút \(r\) đến nút \(v\) trong cây \(\mathcal T\) bắt đầu qua đúng một block kề \(r\), rồi qua đúng một nút-đỉnh \(a\ne r\) trong block đó. Vì vậy \(v\) thuộc cây con gốc tại đúng attachment \(a\), nên các nhánh phủ \(V\setminus\{r\}\). Nếu một đỉnh thuộc hai nhánh khác nhau, cây incidence có hai đường đi từ \(r\) đến nút đó, trái với tính duy nhất của đường đi trong cây. Do đó các nhánh đôi một rời nhau. \(\square\)
+
+Với mỗi nhánh, đặt
+
+\[
+M_i^0=\sum_{v\in S_i}w_v,\quad
+L_i=\sum_{v\in S_i}(l_v-w_v),\quad
+U_i=\sum_{v\in S_i}(u_v-w_v).
+\]
+
+Từ \(l_v\le w_v\le u_v\), suy ra \(L_i\le0\le U_i\).
+
+### 2.3. Nén chi phí trong một nhánh (B3)
+
+**Bổ đề B3.** Với mọi \(\Delta_i\in[L_i,U_i]\), tồn tại các điều chỉnh \(z_v\), \(v\in S_i\), thỏa
+
+\[
+l_v-w_v\le z_v\le u_v-w_v,\qquad
+\sum_{v\in S_i}z_v=\Delta_i,
+\]
+
+và
+
+\[
+\min\sum_{v\in S_i}|z_v|=|\Delta_i|.
+\]
+
+**Chứng minh.** Bất đẳng thức tam giác cho mọi phân bổ khả thi:
+
+\[
+|\Delta_i|=\left|\sum_{v\in S_i}z_v\right|
+\le\sum_{v\in S_i}|z_v|.
+\]
+
+Để đạt cận dưới, đặt \(c_v^+=u_v-w_v\ge0\), \(c_v^-=w_v-l_v\ge0\). Nếu \(\Delta_i\ge0\), điều kiện \(\Delta_i\le U_i=\sum c_v^+\) cho phép phân bổ tuần tự một lượng tổng cộng \(\Delta_i\) vào các capacity \(c_v^+\), tạo \(0\le z_v\le c_v^+\). Khi đó \(\sum|z_v|=\sum z_v=\Delta_i\). Nếu \(\Delta_i<0\), phân bổ \(-\Delta_i\le\sum c_v^-\) vào các capacity giảm, rồi đặt \(z_v\) bằng đối của lượng được phân bổ; khi đó mọi \(z_v\le0\) và \(\sum|z_v|=-\Delta_i\). Nếu \(\Delta_i=0\), chọn mọi \(z_v=0\). Tính khả thi của trường hợp cuối cùng dựa thiết yếu vào việc từng khoảng điều chỉnh chứa 0. \(\square\)
+
+## 3. Rút gọn điều kiện median về root-block (B4–B5)
+
+Đặt \(F_x(p)=\sum_{v\in V}x_vd_G(p,v)\), \(T=\sum_vx_v\), và \(M_i=\sum_{v\in S_i}x_v\). Với competitor \(q\ne r\) trong root-block \(B(q)\), đặt \(a_q=d_G(r,q)>0\) và
+
+\[
+H_{qi}=a_q+d_G(r,a_i)-d_G(q,a_i).
+\]
+
+**Bổ đề B4 (đồng nhất thức median).**
+
+\[
+F_x(q)-F_x(r)=a_qT-\sum_iH_{qi}M_i,
+\]
+
+trong đó \(H_{qi}=0\) nếu attachment \(a_i\) không thuộc \(V(B(q))\setminus\{r\}\), và \(H_{qi}\ge0\) nói chung; hơn nữa \(H_{qj}=2a_q\) khi \(a_j=q\).
+
+**Chứng minh.** Với \(v\in S_i\), mọi đường đi từ \(v\) ra ngoài nhánh đi qua \(a_i\). Nếu \(a_i\) thuộc cùng root-block với \(q\),
+
+\[
+d_G(q,v)-d_G(r,v)=d_G(q,a_i)-d_G(r,a_i)=a_q-H_{qi}.
+\]
+
+Nếu \(a_i\) thuộc root-block khác, đường đi từ \(q\) đến \(v\) qua \(r\), nên hiệu khoảng cách bằng \(a_q\), tương ứng \(H_{qi}=0\). Với riêng \(v=r\), hiệu khoảng cách là \(a_q\). Cộng các đóng góp theo nhánh và tại \(r\) cho công thức đã nêu. Bất đẳng thức tam giác cho \(H_{qi}\ge0\), và thay \(a_i=q\) cho \(H_{qj}=2a_q\). \(\square\)
+
+**Bổ đề B5 (dominance của đỉnh treo).** Nếu \(x_v\ge0\) với mọi \(v\), và điều kiện median tại mọi đỉnh thuộc root-block được thỏa, thì điều kiện median tại mọi đỉnh trong các nhánh cũng được thỏa.
+
+**Chứng minh.** Với nhánh \(S_j\) gắn tại \(q=a_j\), điều kiện median tại \(q\), B4, tính không âm của \(H_{qi},M_i\), và \(H_{qj}=2a_q\) cho
+
+\[
+2a_qM_j\le\sum_iH_{qi}M_i\le a_qT.
+\]
+
+Do \(a_q>0\), suy ra \(M_j\le T/2\). Với \(p\in S_j\), đối với mọi đỉnh ngoài \(S_j\), đường đi từ \(p\) đi qua \(q\); đối với đỉnh trong \(S_j\), bất đẳng thức tam giác cho \(d(p,v)-d(q,v)\ge-d(p,q)\). Cộng theo trọng lượng không âm:
+
+\[
+F_x(p)-F_x(q)\ge d(p,q)(T-2M_j)\ge0.
+\]
+
+Vì \(q\) đã thỏa \(F_x(q)\ge F_x(r)\), ta có \(F_x(p)\ge F_x(r)\). Nếu \(T=0\), tính không âm kéo theo mọi \(x_v=0\), nên mọi đỉnh đều là median; không cần chia cho \(T\). \(\square\)
+
+## 4. Aggregate LP và hệ số liên root-block
+
+Đặt \(z_v=x_v-w_v\), \(\Delta_0=z_r\), và \(\Delta_i=\sum_{v\in S_i}z_v\) với \(i\ge1\). Gọi \(W=\sum_vw_v\). Với \(q\ne r\) thuộc root-block, đặt
+
+\[
+A_{qv}=d_G(r,v)-d_G(q,v).
+\]
+
+Theo B4, với mọi \(v\in S_i\), hệ số \(A_{qv}\) không đổi trên nhánh và bằng \(-a_q+H_{qi}\) nếu attachment \(a_i\) nằm trong root-block của \(q\), bằng \(-a_q\) nếu không. Tại \(r\), hệ số là \(-a_q\). Vì vậy hàng median aggregate là
+
+\[
+-a_q\Delta_0-a_q\sum_{i=1}^R\Delta_i
++\sum_{i:a_i\in V(B(q))\setminus\{r\}}H_{qi}\Delta_i
+\le a_qW-\sum_{i:a_i\in V(B(q))\setminus\{r\}}H_{qi}M_i^0.
+\]
+
+**Không được bỏ** các hệ số \(-a_q\Delta_i\) của nhánh ở root-block khác: chúng vẫn đóng góp vào tổng trọng lượng \(T\). Chỉ hệ số hiệu chỉnh \(H_{qi}\) là cục bộ.
+
+Aggregate LP có biến \((\Delta_0,\ldots,\Delta_R,s_0,\ldots,s_R)\), objective \(\min\sum_i s_i\), hai hàng epigraph \(\Delta_i-s_i\le0\), \(-\Delta_i-s_i\le0\), và bounds
+
+\[
+l_r-w_r\le\Delta_0\le u_r-w_r,\qquad
+L_i\le\Delta_i\le U_i,\qquad s_i\ge0.
+\]
+
+## 5. Định lý tương đương Vertex LP và Aggregate LP (B6)
+
+### 5.1. Hai hệ LP và phép đổi biến
+
+Vertex LP dùng biến \((x_v,t_v)\), objective \(\min\sum_vt_v\), median rows
+
+\[
+\sum_v A_{qv}x_v\le0\quad(q\ne r),
+\]
+
+epigraph rows
+
+\[
+x_v-t_v\le w_v,\qquad -x_v-t_v\le-w_v,
+\]
+
+và bounds \(l_v\le x_v\le u_v\), \(t_v\ge0\). Đặt \(z_v=x_v-w_v\); khi đó epigraph rows tương đương \(z_v-t_v\le0\), \(-z_v-t_v\le0\).
+
+Aggregate LP là hệ tại Mục 4. Ký hiệu \(P_V\), \(P_A\) là giá trị tối ưu của hai LP.
+
+### 5.2. Vertex khả thi suy ra Aggregate khả thi
+
+Cho nghiệm Vertex LP khả thi. Đặt \(\Delta_0=z_r\), \(\Delta_i=\sum_{v\in S_i}z_v\), và \(s_i=|\Delta_i|\). Cộng bounds của các đỉnh trong từng nhánh cho \(L_i\le\Delta_i\le U_i\). Hai hàng epigraph aggregate được thỏa theo định nghĩa \(s_i\).
+
+Với mỗi hàng median root-block, hệ số \(A_{qv}\) không đổi trên mỗi nhánh theo B4. Gom tổng theo các nhánh cho đúng hàng median aggregate ở Mục 4; phần hằng số là \(-\sum_vA_{qv}w_v\), chính là RHS đã nêu. Vì nghiệm vertex thỏa mọi median rows, nó thỏa các hàng aggregate. Cuối cùng,
+
+\[
+s_i=\left|\sum_{v\in S_i}z_v\right|
+\le\sum_{v\in S_i}|z_v|
+\le\sum_{v\in S_i}t_v,
+\]
+
+và cùng bất đẳng thức cho nhóm \(\{r\}\), nên objective aggregate không lớn hơn objective vertex.
+
+### 5.3. Aggregate khả thi suy ra Vertex khả thi
+
+Cho nghiệm aggregate khả thi. Đặt \(z_r=\Delta_0\). Với mỗi nhánh, áp dụng B3 để phân bổ \(\Delta_i\) thành \(z_v\) thỏa bounds và \(\sum_{v\in S_i}|z_v|=|\Delta_i|\). Đặt \(x_v=w_v+z_v\), \(t_v=|z_v|\). Bounds được thỏa và \(x_v\ge l_v\ge0\).
+
+Các median rows tại root-block được thỏa vì hàng aggregate chính là hàng vertex sau khi gom hệ số không đổi theo nhánh. Theo B5, mọi median rows tại các đỉnh treo cũng được thỏa. Vậy ta thu được nghiệm Vertex LP khả thi. Objective thỏa
+
+\[
+\sum_vt_v=|\Delta_0|+\sum_i|\Delta_i|
+\le s_0+\sum_i s_i.
+\]
+
+### 5.4. Bảo toàn giá trị tối ưu và tính đạt được
+
+Hai chiều trên cho tính khả thi tương đương và
+
+\[
+P_A\le P_V,\qquad P_V\le P_A,
+\]
+
+nên \(P_A=P_V\) khi khả thi. Các biến \(\Delta_i\) và \(z_v\) nằm trong các khoảng hữu hạn đóng. Dù các biến epigraph \(s_i,t_v\) không có cận trên tường minh, với mọi nghiệm khả thi ta có thể thay chúng lần lượt bằng \(|\Delta_i|\) và \(|z_v|\), vẫn giữ khả thi và không tăng objective. Do đó bài toán tối ưu tương đương trên tập chuẩn hóa compact, nơi epigraph được xác định bởi các hàm liên tục của các biến bị chặn. Vì vậy nếu khả thi, cả hai LP đều đạt tối ưu hữu hạn.
+
+Đặc biệt, tồn tại nghiệm tối ưu aggregate thỏa \(s_i=|\Delta_i|\). Recovery B3 từ nghiệm đó cho
+
+\[
+\sum_vt_v=\sum_i s_i=P_A=P_V.
+\]
+
+Do đó có recovery đạt objective bằng nhau tại tối ưu. Không có khẳng định song ánh giữa hai tập nghiệm: nhiều phân bổ ở cấp đỉnh có thể có cùng tổng nhánh; và nghiệm aggregate có epigraph slack không nhất thiết được recovery với objective bằng nhau. \(\square\)
+
+## 6. Dual lifting và chứng nhận tối ưu (B7)
+
+### 6.1. Quy ước dual
+
+Dùng quy ước auditor: hàng \(Az\le b\) có multiplier \(y\le0\); cận dưới có multiplier \(\alpha\ge0\); cận trên có multiplier \(\beta\le0\). Stationarity là
+
+\[
+c-A^\top y-\alpha-\beta=0.
+\]
+
+Trong Aggregate LP, gọi \(y_q\le0\) là multiplier median root-block, \(p_i^+,p_i^-\le0\) là multiplier hai hàng epigraph, \(\alpha_i\ge0,\beta_i\le0\) là multiplier cận dưới/trên của \(\Delta_i\), và \(\gamma_i\ge0\) là multiplier cận dưới \(s_i\ge0\).
+
+### 6.2. Phép nâng
+
+Với nhóm \(G_0=\{r\}\), \(G_i=S_i\), sao chép:
+
+- multiplier median root-block \(y_q\) vào hàng median vertex cùng đỉnh \(q\); multiplier của hàng median treo đặt bằng 0;
+- \(p_i^+,p_i^-\) vào hai hàng epigraph của mọi \(v\in G_i\);
+- \(\alpha_i,\beta_i\) vào cận dưới/trên của mọi \(x_v\), \(v\in G_i\);
+- \(\gamma_i\) vào cận dưới của mọi \(t_v\), \(v\in G_i\).
+
+### 6.3. Định lý B7-A: dual feasibility và objective
+
+**Định lý.** Mọi dual khả thi của Aggregate LP được nâng thành dual khả thi của Vertex LP và giá trị objective dual được bảo toàn chính xác.
+
+**Chứng minh.** Dấu multiplier được bảo toàn trực tiếp qua phép sao chép. Gọi \(C_{qi}\) là hệ số của \(\Delta_i\) trong hàng median aggregate. B4 cho \(A_{qv}=C_{qi}\) với mọi \(v\in G_i\). Stationarity aggregate tại \(\Delta_i\) là
+
+\[
+\sum_qC_{qi}y_q+p_i^+-p_i^-+\alpha_i+\beta_i=0.
+\]
+
+Sau khi sao chép, đây chính là stationarity vertex tại từng \(x_v\in G_i\), vì multiplier hàng median treo bằng 0. Stationarity aggregate tại \(s_i\) là
+
+\[
+1+p_i^++p_i^--\gamma_i=0,
+\]
+
+và được sao chép thành stationarity tại từng \(t_v\in G_i\). Vậy dual vertex khả thi.
+
+Với \(b_q=-\sum_vA_{qv}w_v\), dual objective aggregate là
+
+\[
+D_A=\sum_qb_qy_q+\sum_i(L_i\alpha_i+U_i\beta_i).
+\]
+
+Dual objective vertex là
+
+\[
+D_V=\sum_vw_vp_v^+-\sum_vw_vp_v^-+\sum_v(l_v\alpha_v+u_v\beta_v).
+\]
+
+Dùng \(L_i=\sum_{v\in G_i}(l_v-w_v)\), \(U_i=\sum_{v\in G_i}(u_v-w_v)\), và phép sao chép multiplier, khai triển hiệu cho
+
+\[
+D_V-D_A=\sum_vw_v\left(\sum_qA_{qv}y_q^V+p_v^+-p_v^-+\alpha_v+\beta_v\right)=0,
+\]
+
+trong đó đẳng thức cuối là stationarity tại \(x_v\). Do đó \(D_V=D_A\). \(\square\)
+
+### 6.4. Định lý B7-B: complementary slackness với recovery
+
+**Định lý.** Cho một cặp primal–dual Aggregate LP tối ưu. Siết epigraph thành \(s_i=|\Delta_i|\), recovery primal theo B3, và nâng dual theo Mục 6.2. Khi đó complementary slackness được thỏa ở Vertex LP.
+
+**Chứng minh.** Với median root-block, độ dư hàng vertex bằng độ dư hàng aggregate tương ứng; multiplier được giữ nguyên. Median treo có multiplier bằng 0. Nếu \(\Delta_i>0\), recovery chọn \(z_v\ge0,t_v=z_v\); hàng epigraph dương active, hàng epigraph âm aggregate lỏng nên complementary slackness aggregate buộc \(p_i^-=0\). Nếu \(\Delta_i<0\), lập luận đối xứng: hàng âm active và \(p_i^+=0\). Nếu \(\Delta_i=0\), chọn mọi \(z_v=t_v=0\), nên cả hai hàng active.
+
+Nếu \(\alpha_i>0\), complementary slackness aggregate cho \(\Delta_i=L_i\). Vì mỗi \(z_v-(l_v-w_v)\ge0\) và tổng bằng 0, từng số hạng bằng 0; do đó mọi \(x_v=l_v\) trong nhóm. Tương tự, \(\beta_i<0\) kéo theo mọi \(x_v=u_v\). Nếu \(\gamma_i>0\), thì \(s_i=0\), suy ra \(\Delta_i=0\), và recovery chọn mọi \(t_v=0\), làm active cận dưới epigraph. Các multiplier bằng 0 không đòi hỏi hàng tương ứng active. Như vậy mọi tích complementary-slackness đều bằng 0. \(\square\)
+
+Kết hợp B6, B7-A, B7-B và đối ngẫu mạnh của LP: nếu Aggregate LP có cặp primal–dual tối ưu thì recovery và lifting tạo cặp tối ưu Vertex LP với
+
+\[
+P_V=D_V=P_A=D_A.
+\]
+
+Cần phân biệt rõ: dual feasibility và equality of dual objective được bảo toàn cho mọi dual aggregate khả thi; complementary slackness chỉ được kết luận khi ghép với nghiệm primal aggregate tối ưu đã siết epigraph và recovery cùng dấu nêu trên.
+
+### 6.5. Vai trò của exact auditor
+
+Mã kiểm tra trên Vertex LP gốc bằng số hữu tỉ `Fraction`: primal feasibility, dual signs, stationarity, từng tích complementary-slackness, và zero gap. Việc tái dựng Vertex LP độc lập là differential check bổ sung. Những phép kiểm tra này xác nhận một chứng nhận cụ thể; chúng không thay thế chứng minh cấu trúc B1–B7 và không tự chứng minh tính đúng của mọi đường chạy chương trình.
+
+## 7. Quy trình thuật toán
+
+1. Kiểm tra graph cactus, liên thông; edge length hữu tỉ dương; trọng số không âm và nằm trong cận hữu hạn.
+2. Xây cây khối-khớp và gốc hóa tại target.
+3. Tính branch messages \((M_i^0,L_i,U_i)\).
+4. Tính metric chính xác bên trong root-block và xây aggregate LP.
+5. Giải LP số để lấy đề xuất nếu cần; không coi nghiệm số là chứng nhận.
+6. Tái dựng nghiệm primal–dual hữu tỉ của aggregate LP.
+7. Phân bổ aggregate adjustments về từng đỉnh và kiểm tra median trực tiếp.
+8. Kiểm tra tương thích cấu trúc hai snapshot, nâng dual aggregate về vertex LP và exact-audit.
+9. Tái dựng vertex LP độc lập, đối chiếu objective hữu tỉ.
+10. Chỉ trả trạng thái tối ưu đã chứng nhận khi mọi cổng bắt buộc thành công.
+
+## 8. Độ phức tạp và giới hạn triển khai
+
+Đặt \(n=|V|\), \(m=|E|\), \(q\) là số root-block kề target, \(R\) là số nhánh, và \(k_B\) là số đỉnh khác target trong root-block \(B\). Phân rã và scalar messages tốn \(O(n+m)\). Snapshot dense hiện tại có chi phí xây dựng
+
+\[
+O(n+m+nq+R^2+\sum_Bk_B^2+n\log n),
+\]
+
+và bộ nhớ \(O(n+m+R^2)\). Numerical HiGHS input có đường CSR, nhưng exact `Fraction` snapshot và rational simplex vẫn dense. Với tableau có \(M\) hàng, \(N\) biến, \(P\) pivot, chi phí số học là cỡ \(O(PM(N+M))\), chưa kể bit complexity; simplex không có bảo đảm số pivot đa thức tổng quát.
+
+Do đó, đóng góp được khẳng định là phân rã cấu trúc cactus, xây aggregate formulation, recovery và exact certificate. Không khẳng định toàn bộ quy trình LP là tuyến tính, không khẳng định sparse exact simplex, và không mở rộng sang median trên nội điểm cạnh. Chưa có proof-assistant formalization hoặc phản biện toán học độc lập.
+
+**Ghi chú biên tập học thuật.** B1 sử dụng định lý cây block-cut chuẩn làm kết quả nền. Khi tích hợp chương này vào bản luận án đầy đủ, cần gắn trích dẫn thư mục cho định lý nền theo tài liệu lý thuyết đồ thị mà luận án sử dụng; bản candidate này không tự tạo một mục tài liệu tham khảo chưa được xác minh.

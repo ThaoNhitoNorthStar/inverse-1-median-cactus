@@ -1,0 +1,58 @@
+Đã tiếp nhận lại danh mục công việc và rà soát trực tiếp source v1.0.10 cùng các mục trong tệp mới. Tôi đang giữ đúng chế độ đã chọn: **chỉ rà soát tĩnh và soạn thảo; không chạy test, solver, benchmark, compile hoặc thực thi thuật toán; không tự nghiệm thu và không thay đổi mốc 3/51**.
+
+Một điểm kỹ thuật đã xác định rõ: exact audit hiện tại còn cho phép flatten vector sai chiều, chưa kiểm tra đầy đủ shape và cấu trúc sparse trước khi truy cập; phần bắt lỗi cũng chưa bao phủ `IndexError`. Đây là các điểm cần xử lý trong source candidate, không thể xem là đã được xác nhận chỉ bằng mô tả trong tài liệu.
+
+Đã hoàn thành một vòng rà soát và củng cố tĩnh, đồng thời tạo **bộ hồ sơ Thesis01 Static Review RevB**. Source gốc và các archive lịch sử được giữ nguyên.
+
+## 1. Kết quả bàn giao
+
+<box border radius="lg" padding={3} gap={3}>
+  <row align="center" justify="between">
+    **Bộ hồ sơ rà soát RevB**
+    <badge color="success">Đã tạo</badge>
+  </row>
+  <title size="2xl" color="success" tabularNums>4</title>
+  <text color="secondary" size="xs">tệp trong gói rà soát</text>
+  - [Tải toàn bộ Static Review Bundle RevB](sandbox:/mnt/data/Thesis01_Static_Review_Bundle_RevB.zip)
+  - [Hồ sơ chứng minh và rà soát RevB](sandbox:/mnt/data/Thesis01_Static_Completion_Dossier_RevB.md)
+  - [Source candidate đã harden exact audit](sandbox:/mnt/data/thesis01_core_v1.0.10_static_hardened_candidate.py)
+  - [Manifest SHA-256](sandbox:/mnt/data/Thesis01_Static_Review_Manifest.json)
+  - [README](sandbox:/mnt/data/README_Thesis01_Static_Review.txt)
+</box>
+
+## 2. Công việc đã thực hiện
+
+| Nhóm | Kết quả |
+|---|---|
+| B1–B6 | Chuẩn hóa mô hình, block-cut tree, root-block, dominance, nén nhánh và tương đương LP |
+| Bridge/cycle | Bổ sung lập luận cho \(H,D,DH,Da\), tính khả nghịch và giới hạn số học |
+| Recovery | Đặc tả phân bổ cùng dấu, bounds, tổng nhánh, median và objective |
+| B7 | Rà soát lại hệ số median; thống nhất \(A_{ji}=H_{ji}-a_j\), target có hệ số \(-a_j\) |
+| Exact audit | Bổ sung preflight vector, matrix, CSR, bounds và xử lý lỗi đầu vào |
+| Farkas | Thêm hàm kiểm tra chứng chỉ vô nghiệm hữu tỉ vào source candidate |
+| Pipeline/API | Chuẩn hóa pseudocode, trạng thái lỗi và certificate gate |
+| Complexity | Phân biệt chi phí decomposition, LP assembly, sparse storage và exact audit |
+| Release evidence | Tạo version/lineage notes, manifest và checksum cho bộ rà soát |
+
+Đã kiểm tra tĩnh rằng các hash trong manifest khớp với ba artifact được liệt kê và ZIP chứa đủ bốn tệp. Đây là kiểm tra tính toàn vẹn của hồ sơ, không phải kiểm thử thuật toán.
+
+## 3. Ranh giới xác nhận
+
+- Không chạy test, solver, benchmark, compile hoặc thực thi source.
+- B7 đã có đặc tả lifting toán học nhưng chưa có API lifting end-to-end được xác nhận.
+- Farkas checker đã có trong candidate, nhưng chưa có bằng chứng runtime hoặc bộ sinh chứng chỉ từ solver.
+- C1/C2 chưa được tích hợp vào source v1.0.10.
+- Không tuyên bố bản candidate là release đã nghiệm thu hoặc thuật toán đạt 100%.
+- Giữ nguyên accepted count **3/51** và các readiness estimates trước đó.
+
+## 4. Chọn bước tiếp theo
+
+{@body const opts = [{id:"b7",label:"Tiếp tục hoàn thiện B7 dual lifting và đối chiếu từng biến, RHS, bounds"},{id:"cert",label:"Hoàn thiện đặc tả exact optimality và Farkas certificate"},{id:"transform",label:"Rà soát sâu bridge/cycle transform và scaling"},{id:"release",label:"Tiếp tục khóa version matrix, lineage và hồ sơ phát hành"}]}
+{@body const [selected,setSelected] = DIL.useState(["b7","cert"])}
+<box border radius="lg" padding={3} gap={3}>
+  **Chọn các nhánh muốn tiếp tục**
+  {#each opts as o}
+    <checkbox key={o.id} checked={selected.includes(o.id)} onChange={v=>setSelected(old=>v?[...old,o.id]:old.filter(x=>x!==o.id))}>{o.label}</checkbox>
+  {/each}
+  <button block disabled={selected.length===0} onClick={()=>GenUI.issueNewTurn("Tiếp tục công việc Thesis01 theo các nhánh đã chọn: "+opts.filter(o=>selected.includes(o.id)).map(o=>o.label).join("; ")+". Giữ chế độ rà soát tĩnh, không test, solver, benchmark, compile hoặc tự nghiệm thu.")}>Gửi lựa chọn và tiếp tục</button>
+</box>

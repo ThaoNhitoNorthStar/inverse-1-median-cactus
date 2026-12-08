@@ -1,0 +1,87 @@
+Tôi sẽ chuyển sang chế độ tạo sản phẩm bàn giao theo yêu cầu mới. Hai sản phẩm chính sẽ là:
+
+1. **File Word đồ án/luận văn:** trình bày bài toán, mô hình toán học, các định lý và chứng minh, thuật toán, kết quả kiểm chứng, phân tích độ phức tạp, thực nghiệm và giới hạn nghiên cứu.
+2. **Gói mã nguồn thuật toán:** tổ chức mã nguồn, hướng dẫn cài đặt/chạy, bộ kiểm thử, dữ liệu và báo cáo kiểm chứng, manifest cùng SHA-256.
+
+Tôi sẽ tổng hợp các cải tiến đã có bằng chứng đến thời điểm hiện tại, nhưng không biến kết quả lịch sử thành kết quả vừa chạy. Những phần còn thiếu bằng chứng — đặc biệt cổng C3 và quan hệ baseline — sẽ được ghi rõ, không tuyên bố đã nghiệm thu.
+
+<badge color="success">Đã tạo 3 sản phẩm bàn giao</badge>
+
+## 1. Các file đã tạo
+
+<box border radius="lg" padding={3} gap={3}>
+  <box gap={1}>
+    **1. File Word đồ án — bản thảo tổng hợp**
+    <text color="secondary" size="xs">DOCX · 45 KB · 12 chương và 3 phụ lục</text>
+    Nội dung gồm mô hình bài toán, phân rã block-cut, bổ đề dominance, Aggregate LP, chứng minh tương đương, dual lifting, C1/C2, mô hình sigma, độ phức tạp và sổ đăng ký bằng chứng.
+
+    [Tải file Word Thesis01](sandbox:/mnt/data/Thesis01_submission_package_2026-11-15/Thesis01_DoAn_TongHop_2026-11-15.docx)
+  </box>
+  <divider color="subtle"/>
+  <box gap={1}>
+    **2. Gói mã nguồn và hồ sơ nghiên cứu**
+    <text color="secondary" size="xs">ZIP · 251 KB · 50 mục</text>
+    Gồm mã nguồn và test của các archive v1.0.10 hiện có, các script validation, tài liệu audit và hồ sơ lịch sử A–F.
+
+    [Tải gói mã nguồn và bằng chứng](sandbox:/mnt/data/Thesis01_submission_package_2026-11-15/Thesis01_Source_and_Evidence_2026-11-15.zip)
+  </box>
+  <divider color="subtle"/>
+  <box gap={1}>
+    **3. Gói tổng hợp tất cả sản phẩm**
+    <text color="secondary" size="xs">ZIP · 230 KB</text>
+    Chứa file Word, gói mã nguồn, README, sổ đăng ký bằng chứng và manifest SHA-256.
+
+    <text color="success" weight="medium">Gói nên tải để lưu trữ và bàn giao</text>
+    [Tải toàn bộ sản phẩm Thesis01](sandbox:/mnt/data/Thesis01_All_Submission_Artifacts_2026-11-15.zip)
+  </box>
+</box>
+
+## 2. Những gì đã được đưa vào
+
+| Nhánh | Nội dung trong hồ sơ |
+|---|---|
+| A | Chứng minh dual lifting và equality dual objective |
+| B | Block-cut tree, tương đương Aggregate LP/Vertex LP, B7 |
+| C | Hàm giá trị \(F_B(T,\sigma)\), driver C2 và giới hạn phân rã |
+| D | Bản thảo chương thuật toán và phân tích độ phức tạp |
+| E | Audit đối kháng, giới hạn chứng minh và kiểm chứng |
+| F | Lịch sử phiên bản, benchmark, đóng gói và khả năng tái lập |
+
+## 3. Giới hạn cần biết trước khi nộp
+
+Tôi đã quét workspace hiện tại và chỉ tìm thấy hai archive v1.0.10 cùng các tệp mã nguồn/tài liệu liên quan. Vì vậy, gói mã nguồn vừa tạo **chưa chứa được mã nguồn C2 và Gói B v1.1.2**.
+
+| Cổng kiểm tra | Trạng thái hiện tại |
+|---|---|
+| ZIP sản phẩm mới | <badge color="success">Đã kiểm tra integrity</badge> |
+| SHA-256 các sản phẩm mới | <badge color="success">Đã tính</badge> |
+| Word mở và đọc lại được | <badge color="success">Đã xác nhận</badge> |
+| C2 archive | <badge color="warning">Không có trong workspace</badge> |
+| Frozen baseline v1.1.2 | <badge color="warning">Không có trong workspace</badge> |
+| Nghiệm thu C3 | <badge color="warning">Chưa đủ điều kiện</badge> |
+
+Các kết quả 130/130, 155/155, 197/197 và những con số benchmark trong tài liệu được giữ dưới nhãn **bằng chứng lịch sử**, không được trình bày như các phép chạy mới. Trong lượt đóng gói này, tôi không chạy pytest, solver hoặc benchmark.
+
+**SHA-256 của ba sản phẩm:**
+
+- Word: `0352ed9d6a0f47caf1276c03a7fe158a56c7db8ed62a36df4882c38f38968422`
+- Source ZIP: `62d1fe48d28b039d4141c6a901a6feaeee41939cf41173046171c8f602b78ec8`
+- All-in-one ZIP: `d50b885706a6e8b40ca43ae29e18f94cd7f78fb6660af523f057843370f00f68`
+
+**Đánh giá:** đã có bản thảo Word và gói mã nguồn để lưu trữ, tiếp tục hoàn thiện. Chưa nên coi đây là bản nộp cuối cùng cho đến khi hợp nhất đúng các phiên bản đã phát triển, xác minh lineage và hoàn thành các cổng kiểm chứng còn thiếu.
+
+## 4. Chọn bước tiếp theo
+
+Mặc định tôi chọn tất cả nhánh để tiếp tục. Bạn có thể bỏ chọn nhánh không cần làm:
+
+{@body const opts = [{id:"A",label:"A — Hoàn thiện chứng minh toán học"},{id:"B",label:"B — Hoàn thiện và hợp nhất mã nguồn"},{id:"C",label:"C — Khôi phục C2, chuẩn bị và nghiệm thu C3"},{id:"D",label:"D — Biên tập Word thành đồ án hoàn chỉnh"},{id:"E",label:"E — Audit độc lập, kiểm thử và benchmark"},{id:"F",label:"F — Chuẩn hóa phiên bản, manifest và gói nộp"}]}
+{@body const [chosen,setChosen] = DIL.useState(["A","B","C","D","E","F"])}
+<box border radius="lg" padding={3} gap={3}>
+  **Các nhánh cần tiếp tục**
+  {#each opts as opt}
+    <checkbox key={opt.id} checked={chosen.includes(opt.id)} onChange={(v)=>setChosen(old=>v?[...old,opt.id]:old.filter(x=>x!==opt.id))}>{opt.label}</checkbox>
+  {/each}
+  <button block disabled={chosen.length===0} onClick={()=>GenUI.issueNewTurn("Tiếp tục hoàn thiện Thesis01 theo các nhánh: "+chosen.join(", ")+". Ưu tiên tạo bộ hồ sơ nộp hoàn chỉnh, giữ nguyên baseline và phân biệt rõ bằng chứng lịch sử với kiểm chứng mới.")}>Gửi lựa chọn và tiếp tục</button>
+</box>
+
+Bạn cũng có thể gửi lại hai archive C2 và frozen baseline v1.1.2 để tôi tích hợp đúng phiên bản, không dùng mã nguồn cũ thay thế.

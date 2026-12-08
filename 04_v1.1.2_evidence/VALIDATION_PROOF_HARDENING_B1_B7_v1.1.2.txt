@@ -1,0 +1,49 @@
+Thesis01 v1.1.2 — B1/B6/B7 proof and implementation hardening
+Date: 2026-11-14
+Scope: mathematical documentation, exact dual-lift preflight, tests and
+       finite exact/randomized cross-checks. Research candidate only.
+
+SOURCE CHANGES
+- docs/ALGORITHM_CHAPTER_DRAFT_v1.1.2.md: B1 now uses the standard block-cut
+  tree theorem and explains the expanded incidence graph; B6 gives both
+  feasibility directions, objective inequalities and attainment; B7 is split
+  into dual feasibility/objective preservation and complementary slackness
+  with a compatible recovered optimal primal.
+- thesis01/block_cut_dp.py: exact structural preflight before lifting checks
+  branch partition/attachment metadata, row labels, objective vectors,
+  equality-row schema, median coefficient constancy, translated RHS and bounds,
+  dual signs and aggregate stationarity.
+- tests/test_block_cut_vertex_certificate.py: malformed structure/dual tests,
+  singleton graph, fixed bounds and zero branch adjustment cases.
+
+VALIDATION RESULTS
+1. `pytest -q`: 130 passed.
+2. `python -m compileall -q thesis01 tests validation`: completed successfully.
+3. `PYTHONPATH=. python validation/dual_lift_block_cut_preflight_stress.py`:
+   40/40 seeded cactus instances obtained exact graph-optimality certificates;
+   lifted vertex dual exact audit passed in all cases.
+4. `PYTHONPATH=. python validation/validate_block_cut_dp_exact.py`:
+   12/12 seeded instances had exact agreement among vertex LP,
+   edge-deletion aggregate LP and block-cut DP aggregate LP.
+5. `PYTHONPATH=. python validation/proof_adversarial_seed_20261114.py`:
+   250 generated cactus graphs; 3,000 nonnegative mass vectors considered;
+   598 root-block-feasible vectors checked against all-vertex median objectives;
+   zero counterexamples. 2,402 vectors whose root-block antecedent failed
+   were skipped, as specified by the test.
+6. `PYTHONPATH=. python validation/dual_lift_exact_reconstruction.py`:
+   120/120 dense/sparse runs produced exact optimal certificates; zero rejects
+   and zero unavailable runs. This script exercises the existing core dual
+   lift path, not the new block-cut snapshot preflight.
+
+INCOMPLETE VALIDATION
+- `validation/dual_lift_expanded_validation.py` was attempted but did not
+  complete within the 300-second execution limit. Its results are not counted
+  as passing evidence and no conclusion is drawn from that run.
+
+LIMITATIONS
+- Finite randomized testing is falsification evidence, not a proof.
+- Exact Fraction audits certify the supplied LP primal/dual pair; they do not
+  replace the structural proofs B1-B7 or independently establish every code
+  path correct.
+- No proof-assistant formalization, independent external mathematical review,
+  or new technical-readiness score is claimed.

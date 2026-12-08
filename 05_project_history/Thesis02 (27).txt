@@ -1,0 +1,100 @@
+Ta sẽ triển khai 6.5 như một **đối chiếu toán học và kiểm chứng thực nghiệm**, không chỉ so sánh objective. Bốn tiêu chí bắt buộc là:
+
+1. **Tính khả thi:** nghiệm của mỗi formulation có thỏa toàn bộ ràng buộc của chính nó không?
+2. **Objective:** ba giá trị tối ưu có bằng nhau trong sai số số học được kiểm soát không?
+3. **Nghiệm recovery:** nghiệm Aggregate và Transformed có khôi phục được nghiệm khả thi của Original Vertex LP không?
+4. **Chứng chỉ:** primal-dual feasibility, equality primal-dual objective và phép nâng dual có được xác minh độc lập không?
+
+Tài liệu dự án hiện có cảnh báo rằng các so sánh trước đây mới bao phủ một số trường hợp nhỏ \(n=7,10,13\), nên chưa đủ để kết luận tương đương trên toàn bộ họ cactus. Ta sẽ giữ ranh giới đó trong tiêu chí PASS. 
+
+Đã bắt đầu thực hiện 6.5 và chạy đối chiếu thực tế cả ba formulation. Kết quả ban đầu khá tốt, nhưng **chưa đủ điều kiện tuyên bố PASS 6.5** vì còn 5 trường hợp chưa vượt qua đầy đủ cổng chứng chỉ chính xác.
+
+## 1. Ba formulation được đối chiếu
+
+| Formulation | Biến chính | Vai trò |
+|---|---|---|
+| **Original Vertex LP** | \(x_v,t_v\) | Mô hình gốc trên từng đỉnh |
+| **Aggregate LP** | \(\Delta_0,\Delta_i,s_i\) | Gom điều chỉnh theo nhánh |
+| **Transformed LP** | \(\Delta_0,\Delta_i,S,s_i,h_B\) | Biến đổi các hàng median thành hệ đẳng thức theo block |
+
+Aggregate LP giữ các hàng median và cận tổng điều chỉnh của từng nhánh. Transformed LP sử dụng các ma trận \(D_B,H_B,DH_B,Da_B\), slack block và biến tổng \(S\). Đây là hai formulation khác nhau về biểu diễn, không được đánh đồng chúng chỉ vì có cùng mục tiêu. Phần mô hình và ánh xạ dual đã có trong tài liệu dự án. <FileCite ref_id="turn2file2" /> <FileCite ref_id="turn4file8" />
+
+## 2. Kết quả chạy thực tế
+
+<box border radius="lg" padding={3} gap={3}>
+  <title size="2xl" color="success" tabularNums>17 trường hợp</title>
+  <text color="secondary" size="xs">5 trường hợp cấu trúc cố định + 12 cactus sinh ngẫu nhiên, seed 20261121; kích thước 4–11 đỉnh.</text>
+  <grid columns={2} gap={3}>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>17/17</title>
+      <text color="secondary" size="xs">Ba solver đều chạy thành công</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>17/17</title>
+      <text color="secondary" size="xs">Objective ba formulation khớp</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" color="success" tabularNums>17/17</title>
+      <text color="secondary" size="xs">Có nghiệm recovery khả thi exact</text>
+    </grid-item>
+    <grid-item>
+      <title size="2xl" color="warning" tabularNums>12/17</title>
+      <text color="secondary" size="xs">Vượt tất cả cổng PASS hiện tại</text>
+    </grid-item>
+  </grid>
+  <divider color="subtle"/>
+  **Kết quả chứng chỉ theo từng formulation**
+
+  | Kiểm tra | Số ca đạt |
+  |---|---:|
+  | Aggregate LP exact primal-dual | 14/17 |
+  | Transformed LP exact primal-dual | 13/17 |
+  | Transformed dual lift → Vertex LP | 15/17 |
+  | Tất cả cổng đồng thời | 12/17 |
+</box>
+
+Một lưu ý về recovery: nghiệm thô từ Original Vertex LP của HiGHS vượt kiểm tra khả thi exact ở 13/17 ca. Ở 4 ca còn lại, sai số dấu phẩy động khiến nghiệm thô không đạt kiểm tra exact; nghiệm vertex được dựng từ phép dual lift lại cung cấp primal exact hợp lệ. Tôi giữ riêng hai kết quả này, không đánh tráo nghiệm số thành nghiệm exact.
+
+## 3. Năm trường hợp đang chặn PASS
+
+| Trường hợp | Vấn đề phát hiện |
+|---|---|
+| Random 01 | Dual stationarity không đạt chính xác ở cả Aggregate, Transformed và dual lift |
+| Random 04 | Primal của Transformed LP không khả thi exact; dual và lifted Vertex LP vẫn đạt |
+| Random 07 | Tương tự Random 04 |
+| Random 08 | Primal-dual certificate của Aggregate LP không đạt; Transformed và lifted Vertex LP đạt |
+| Random 09 | Dual stationarity không đạt chính xác ở cả Aggregate, Transformed và dual lift |
+
+Các sai lệch rất nhỏ, có trường hợp chỉ là một phân số cực nhỏ phát sinh từ marginal dấu phẩy động của HiGHS. Nhưng tiêu chuẩn của chúng ta là exact certificate, nên không được làm tròn hoặc nới tolerance để biến FAIL thành PASS.
+
+**Kết luận:** đã xác nhận được sự đồng nhất objective và khả năng recovery trên 17 ca; phần còn thiếu là chứng nhận exact đầy đủ cho cả ba formulation. Tài liệu trước cũng đã cảnh báo rằng các so sánh cũ mới có một số trường hợp nhỏ và cần mở rộng kiểm tra primal residual, dual residual, objective gap và tỷ lệ chứng chỉ exact. <FileCite ref_id="turn2file0" />
+
+## 4. Các tệp kết quả
+
+- [Mã nguồn so sánh ba formulation](sandbox:/mnt/data/thesis01_pass_6_5_compare.py)
+- [Báo cáo audit sơ bộ 6.5](sandbox:/mnt/data/PASS_6_5_PRELIMINARY_AUDIT.md)
+- [Bảng kết quả CSV](sandbox:/mnt/data/PASS_6_5_PRELIMINARY_COMPARISON.csv)
+- [Kết quả chi tiết JSON](sandbox:/mnt/data/PASS_6_5_PRELIMINARY_COMPARISON.json)
+
+Nguồn mã đã dùng để chạy thử là source trong `Thesis01_v1.0.10_dual_lift_progress.zip`, SHA-256:
+
+`855185e9c1040dc8c4b2df215105fe7f86a720a497a91d1f8cc8b6a18fa2d3d6`
+
+Không sửa ZIP, không ghi đè bản gốc và không thay đổi PASS 6.4.
+
+---
+
+## 5. Chọn bước tiếp theo
+
+Tôi đề xuất **phương án 1**: xử lý năm trường hợp lỗi chứng chỉ trước khi mở rộng benchmark.
+
+{@body const [next,setNext] = DIL.useState("repair")}
+<box border radius="lg" padding={3} gap={3}>
+  <radio-group direction="col" value={next} onChange={setNext}>
+    <radio value="repair">**1. Sửa exact certification — khuyến nghị.** Truy tìm nguyên nhân stationarity, primal residual và xây dựng phép tái dựng hữu tỉ chính xác.</radio>
+    <radio value="hardened">**2. Đối chiếu lại trên B-hardened.** Dùng đúng `thesis01_core_v1.0.10_B_hardened.py` đã sao lưu để kiểm tra xem các lỗi đã được sửa trong nhánh đó chưa.</radio>
+    <radio value="expand">**3. Mở rộng benchmark.** Tăng số cactus ngẫu nhiên, chu trình dài, nhiều articulation và trường hợp suy biến.</radio>
+    <radio value="write">**4. Viết mục 6.5 vào luận văn.** Trình bày kết quả hiện tại và ghi rõ các giới hạn, chưa tuyên bố PASS.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn(({repair:"Tiếp tục sửa năm trường hợp lỗi exact certificate của mục 6.5. Không làm tròn dual, không nới điều kiện exact, giữ nguyên PASS 6.4 và baseline.",hardened:"Chuyển bộ kiểm thử 6.5 sang đúng source thesis01_core_v1.0.10_B_hardened.py đã sao lưu. Hãy tạo một cell Colab tự tìm tệp trong thư mục backup, không yêu cầu tôi chọn tệp thủ công.",expand:"Mở rộng benchmark 6.5 với nhiều cactus ngẫu nhiên, chu trình dài, articulation, nghiệm suy biến và cận cố định; giữ seed và báo cáo từng certificate.",write:"Soạn mục 6.5 cho luận văn từ kết quả đã chạy, phân biệt rõ kết quả đạt, chưa đạt và không tuyên bố PASS toàn bộ."})[next])}>Gửi lựa chọn</button>
+</box>

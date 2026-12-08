@@ -1,0 +1,37 @@
+**Đúng. Giai đoạn 1 đã hoàn thành về mặt quản lý phiên bản, phạm vi và hồ sơ bằng chứng.**
+
+Đối chiếu từng đầu ra:
+
+| Đầu ra yêu cầu | Trạng thái | Nội dung đã hoàn thành |
+|---|---|---|
+| **Version Matrix** | <badge color="success">Hoàn thành</badge> | Xác định vai trò Archive A và B, phiên bản cơ sở, trạng thái và tính toàn vẹn của hai archive |
+| **Source-of-Truth Document** | <badge color="success">Hoàn thành</badge> | Khóa Archive A làm nguồn tham chiếu và nền tảng phát triển; Archive B chỉ là nguồn bổ sung cần kiểm toán |
+| **Evidence Register** | <badge color="success">Hoàn thành</badge> | Lập danh mục E01–E12, ghi nhận bằng chứng, sai lệch và giới hạn xác minh |
+| **Acceptance Ledger** | <badge color="success">Hoàn thành có điều kiện**</badge> | Giữ nguyên 3/51 mục được chấp nhận, tương đương 5,88%; không tự nâng trạng thái khi chưa có bằng chứng mới |
+
+**Hồ sơ tổng hợp:** [Mở hồ sơ Giai đoạn 1](sandbox:/mnt/data/Thesis01_GiaiDoan1_HoSoKhoaPhienBan_2026-11-21.md)
+
+### Những điểm cần phân biệt
+
+- Giai đoạn 1 đã hoàn tất về mặt khóa phiên bản, phạm vi và quản lý bằng chứng.
+- Hai archive gốc vẫn được giữ nguyên.
+- Archive B chưa được hợp nhất vào Archive A; các sai lệch manifest và tài liệu chưa được xử lý.
+- Chưa chạy kiểm thử, solver, benchmark, biên dịch hoặc thực thi mã.
+- **Hoàn thành Giai đoạn 1 không đồng nghĩa với việc đã chứng minh tính đúng đắn toán học của toàn bộ thuật toán.**
+
+Vì vậy, trạng thái chính xác là: **CLOSED-FOR-PLANNING / READY-FOR-STAGE-2**.
+
+### Bạn muốn tiếp tục thế nào?
+
+{@body const [choice,setChoice] = DIL.useState("stage2")}
+<box border radius="lg" padding={3} gap={3}>
+  **Chọn bước tiếp theo**
+  <radio-group direction="col" value={choice} onChange={setChoice}>
+    <radio value="stage2">Bắt đầu Giai đoạn 2 — Kiểm toán mô hình toán học và cấu trúc đồ thị (khuyến nghị).</radio>
+    <radio value="2.1">Chỉ làm mục 2.1 — Phát biểu bài toán gốc và hệ ký hiệu.</radio>
+    <radio value="2.3">Chỉ làm mục 2.3 — Kiểm toán block-cut tree và root block.</radio>
+    <radio value="dual">Kiểm toán tĩnh dual-lift của Archive B trước, chưa hợp nhất.</radio>
+    <radio value="pause">Tạm dừng, giữ nguyên trạng thái hiện tại.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn(choice==="stage2"?"Bắt đầu Giai đoạn 2 theo kế hoạch đã khóa. Giữ nguyên các giới hạn và quyết định trước đó.":choice==="2.1"?"Bắt đầu mục 2.1: Phát biểu bài toán gốc và hệ ký hiệu.":choice==="2.3"?"Bắt đầu mục 2.3: Kiểm toán block-cut tree và root block.":choice==="dual"?"Tiến hành kiểm toán tĩnh dual-lift của Archive B, không hợp nhất và không chạy mã.":"Tạm dừng, giữ nguyên trạng thái Giai đoạn 1.")}>Gửi lựa chọn</button>
+</box>

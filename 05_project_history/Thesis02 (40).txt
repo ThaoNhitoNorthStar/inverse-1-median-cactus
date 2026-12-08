@@ -1,0 +1,132 @@
+Tôi sẽ thực hiện theo đúng các lựa chọn đã duyệt: lấy mã lõi trong `dual_lift_progress.zip` làm nền chuẩn; giữ dual-lift ở chế độ thử nghiệm, chỉ cấp chứng nhận khi kiểm toán chính xác đạt; bổ sung test hồi quy và dữ liệu JSON tái lập; cập nhật README và audit dựa trên kết quả chạy thực tế.
+
+Tôi sẽ ưu tiên bảo toàn thuật toán hiện có, không tự ý thay đổi mô hình toán học hoặc tuyên bố chứng minh mới. Nếu phát hiện lỗi ảnh hưởng tính đúng đắn, tôi sẽ tách riêng thành vấn đề cần báo cáo và xin duyệt cách xử lý. `main.tex` và gói ZIP bàn giao sẽ không bị đụng tới.
+
+Đã xác nhận lại số liệu test trước khi sửa: pytest hiện thu thập **60 test** trong ba tệp test của package (10 test certification, 44 test core tính cả tham số hóa, 6 test dual-fraction audit). Vì vậy nhận định ở phản hồi trước về “48 hàm test tường minh” không nên dùng làm số test của dự án; số chuẩn để báo cáo sẽ là số test pytest thu thập và thực thi.
+
+Mã lõi trong ZIP dual-lift có cùng SHA-256 ở `thesis01/core.py` và bản sao tại thư mục gốc. Tệp Python tải riêng có hash khác, nên tôi đang xem nó là nguồn thay đổi cần đối chiếu, không phải bản thay thế tự động.Đã có kết quả kiểm thử thực tế đầu tiên sau các thay đổi trong bản làm việc:
+
+- Bộ test package tăng từ **60 lên 67 test**, và cả 67 đều đạt.
+- Kiểm tra ngẫu nhiên 500 đồ thị cactus: **500/500 đạt**, không có lỗi hậu kiểm; sai lệch mục tiêu tương đối lớn nhất so với LP trực tiếp là khoảng \(3.19\times10^{-13}\).
+- Dual-lift stress: **73/120** cặp được chứng nhận chính xác; **47/120** bị kiểm toán từ chối. Đúng với lựa chọn đã duyệt, các trường hợp bị từ chối không được coi là chứng nhận và không bị diễn giải thành nghiệm sai.
+- Stress biến đổi Fraction: 300/300 lần dựng thành công; 203 trường hợp đi qua fallback Fraction.
+- Stress fallback: 200/200 trường hợp được giải khi bật direct-small fallback.
+- Một số script ban đầu không chạy được khi gọi trực tiếp do thiếu cấu hình đường dẫn package. Tôi đã bổ sung cách xác định thư mục gốc vào các script bị ảnh hưởng rồi chạy lại thành công; đây là sửa lỗi khả năng tái lập, không thay đổi thuật toán.
+
+Các kết quả này mới xác nhận được những kiểm tra đã chạy; tôi đang hoàn thiện báo cáo, kiểm tra lại toàn bộ suite sau các sửa đổi cuối và ghi rõ những gì vẫn chưa được chứng minh.
+
+Các script stress và benchmark còn lại cũng đã được chạy riêng. Kết quả đáng chú ý:
+
+- Kiểm định chứng nhận 100 trường hợp: 100 lần API thành công; 86 trường hợp đạt chẩn đoán KKT; 62 nghiệm khôi phục khả thi chính xác theo cách diễn giải binary-rational; 38 trường hợp không đạt điều kiện khả thi chính xác đó; không có lỗi hậu kiểm.
+- Weighted-distance DP: 500 trường hợp, sai số tương đối đã chuẩn hóa lớn nhất \(4.44\times10^{-16}\).
+- Benchmark nhiều khối gốc: hoàn tất đến 1.000 chu trình gốc, 2.001 đỉnh và 6.003 biến LP; lần chạy cuối kết thúc bình thường.
+- Benchmark sparse: hoàn tất các cấu hình chu trình 100–1.000 đỉnh và cactus 250–1.000 chu trình.
+
+Tôi đã viết lại README và báo cáo audit theo số liệu mới, tạo thẻ mô tả dữ liệu, thêm hướng dẫn và tài liệu giới hạn. Tôi cũng loại bản sao mã lõi ở thư mục gốc khỏi cây làm việc và tạo manifest SHA-256 mới. Các thay đổi này hiện chỉ nằm trong thư mục làm việc tạm, chưa đóng thành ZIP.
+
+## Báo cáo hợp nhất v1.0.11
+
+<badge color="success">67/67 test đạt</badge> <badge color="success">Compile thành công</badge> <badge color="warning">Review candidate</badge>
+
+### 1. Những thay đổi thực tế đã thực hiện
+
+| Hạng mục | Kết quả |
+|---|---|
+| Mã lõi | Giữ nguyên mã dual-lift làm nguồn chuẩn |
+| Hợp nhất | Chuyển test và script sang import package `thesis01.core` |
+| Bản sao mã lõi | Loại bản sao ở thư mục gốc khỏi cây làm việc |
+| Dual-lift | Giữ experimental/audit-only |
+| Test hồi quy | Thêm 2 test âm cho dữ liệu dual-lift bị sai hoặc thiếu |
+| Dữ liệu | Tạo 5 bộ JSON tổng hợp, seed `20261126` |
+| README/audit | Viết lại README, audit report, user guide và limitations |
+| Script | Sửa lỗi đường dẫn package trong 3 script |
+| Manifest | Tạo manifest SHA-256 gồm 30 tệp và xác minh hash thành công |
+
+**Lưu ý về mã lõi:** tôi không thay thế mã dual-lift bằng tệp Python tải riêng. Khi đối chiếu, tệp riêng chỉ thiếu phần hàm `build_and_audit_vertex_dual_lift` ở cuối; các phần trước đó đã nằm trong mã lõi được chọn làm nền. Vì vậy không cần ghép chồng hai bản mã và tránh nguy cơ vô tình xóa chức năng dual-lift.
+
+SHA-256 của mã lõi hiện tại:
+
+```text
+855185e9c1040dc8c4b2df215105fe7f86a720a497a91d1f8cc8b6a18fa2d3d6
+```
+
+### 2. Kết quả kiểm thử cuối cùng
+
+| Kiểm định | Kết quả |
+|---|---:|
+| Pytest | 67 passed |
+| Compileall | Thành công |
+| Randomized cactus | 500/500 đạt |
+| Dual-lift exact audit | 73/120 được chứng nhận |
+| Certification stress | 100/100 API thành công |
+| Extreme transform fallback | 200/200 với fallback |
+| Fraction transform stress | 300/300 lần dựng thành công |
+| Weighted-distance DP | 500 trường hợp |
+| Sparse benchmark | Hoàn tất |
+| Many-root-block benchmark | Hoàn tất đến 1.000 root cycles |
+
+### 3. Các vấn đề còn lại cần chú ý
+
+<box border radius="lg" padding={3} gap={2}>
+  **Vấn đề 1 — Dual-lift chưa được chứng minh tổng quát**
+
+  47/120 trường hợp không vượt qua kiểm toán Fraction. Không được coi các trường hợp này là chứng nhận tối ưu. Cần tiếp tục nghiên cứu phép ánh xạ đối ngẫu từ LP gộp sang LP từng đỉnh.
+
+  <badge color="warning">Còn mở</badge>
+  <divider color="subtle"/>
+  **Vấn đề 2 — Chưa có chứng nhận chính xác tổng quát cho bài toán đồ thị gốc**
+
+  Chứng nhận LP snapshot không tự động chứng minh LP đó tương đương chính xác với bài toán tối ưu ban đầu trên cactus.
+
+  <badge color="warning">Còn mở</badge>
+  <divider color="subtle"/>
+  **Vấn đề 3 — 38 trường hợp không khả thi chính xác theo binary-rational**
+
+  Trong stress 100 trường hợp, 38 nghiệm số không khả thi khi diễn giải các giá trị float như phân số nhị phân chính xác. Tuy vậy, chúng vẫn vượt qua hậu kiểm số. Hai loại kết quả phải được báo cáo riêng.
+
+  <badge color="warning">Cần phân biệt khi trình bày</badge>
+  <divider color="subtle"/>
+  **Vấn đề 4 — Benchmark không phải bảo đảm độ phức tạp**
+
+  Các kết quả đo chỉ phản ánh môi trường kiểm thử hiện tại, không phải chứng minh thuật toán có độ phức tạp tốt trong mọi trường hợp.
+</box>
+
+### 4. Các tệp đã chuẩn bị để bạn kiểm tra
+
+Tôi đã sao chép cây mã nguồn sang thư mục làm việc có thể truy cập tại:
+
+`/mnt/data/Thesis01_v1.0.11-review-candidate/`
+
+Các tệp quan trọng:
+
+- [README v1.0.11](sandbox:/mnt/data/Thesis01_v1.0.11-review-candidate/README.md)
+- [Báo cáo audit v1.0.11](sandbox:/mnt/data/Thesis01_v1.0.11-review-candidate/docs/AUDIT_REPORT_v1.0.11.md)
+- [Mã lõi core.py](sandbox:/mnt/data/Thesis01_v1.0.11-review-candidate/thesis01/core.py)
+- [Bộ test dual-fraction và dual-lift](sandbox:/mnt/data/Thesis01_v1.0.11-review-candidate/tests/test_dual_fraction_audit.py)
+- [Bộ test dữ liệu JSON](sandbox:/mnt/data/Thesis01_v1.0.11-review-candidate/tests/test_synthetic_json_data.py)
+- [Manifest SHA-256](sandbox:/mnt/data/Thesis01_v1.0.11-review-candidate/MANIFEST.sha256)
+
+<text color="secondary" size="sm">Chưa tạo ZIP. Chưa sửa main.tex. Trạng thái vẫn là v1.0.11-review-candidate, chưa phải bản bàn giao cuối.</text>
+
+## 5. Bạn duyệt bước tiếp theo
+
+{@body const [next,setNext] = DIL.useState("inspect")}
+{@body const [focus,setFocus] = DIL.useState("dual")}
+<box border radius="lg" padding={3} gap={3}>
+  **Bạn muốn tôi tiếp tục theo hướng nào?**
+  <radio-group direction="col" value={next} onChange={setNext}>
+    <radio value="inspect">Rà soát diff từng tệp và giải thích thay đổi trước khi chốt – khuyến nghị</radio>
+    <radio value="dual">Nghiên cứu sâu dual-lift, tìm nguyên nhân 47 trường hợp bị từ chối</radio>
+    <radio value="math">Rà soát chứng minh toán học và tính tương đương giữa các LP</radio>
+    <radio value="release">Kiểm tra tiêu chí phát hành, chuẩn bị danh sách việc còn thiếu (chưa đóng ZIP)</radio>
+  </radio-group>
+  <divider color="subtle"/>
+  **Nếu chọn rà soát sâu, ưu tiên nội dung nào?**
+  <radio-group direction="col" value={focus} onChange={setFocus}>
+    <radio value="dual">Dual-lift và ánh xạ đối ngẫu</radio>
+    <radio value="core">Mã lõi, thuật toán và cấu trúc package</radio>
+    <radio value="tests">Test, dữ liệu và khả năng tái lập</radio>
+    <radio value="all">Tất cả theo thứ tự rủi ro toán học → mã nguồn → kiểm thử</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn("Tôi chọn bước tiếp theo: "+next+". Ưu tiên: "+focus+". Hãy tiếp tục rà soát và báo cáo các phát hiện cụ thể để tôi duyệt. Không sửa main.tex, không đóng gói ZIP và không tự ý thay đổi thuật toán toán học.")}>Gửi lựa chọn</button>
+</box>

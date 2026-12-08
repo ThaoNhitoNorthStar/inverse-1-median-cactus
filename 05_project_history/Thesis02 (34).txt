@@ -1,0 +1,56 @@
+Tôi tiếp tục bằng cách soạn **bản 6.7 rút gọn để đưa vào đồ án**, giữ đúng những gì mã nguồn hiện tại hỗ trợ. Tôi cũng phân biệt rõ giữa *đã có cơ chế kiểm tra trong mã* và *đã có kết quả kiểm thử thực nghiệm* — không ghi PASS khi chưa có log chạy kiểm thử làm bằng chứng.
+
+## 6.7. Kiểm tra đầu vào không hợp lệ và lỗi dữ liệu số
+
+<WritingBlock id="67301" variant="document">### 6.7. Kiểm tra đầu vào không hợp lệ và lỗi dữ liệu số
+
+Trong quá trình xây dựng bộ giải, dữ liệu đầu vào cần được kiểm tra trước khi thực hiện các bước tính toán và tối ưu hóa. Mục tiêu của bước kiểm tra này là hạn chế việc dữ liệu không hợp lệ đi vào thuật toán, đặc biệt đối với các giá trị trọng số, cận và độ dài cạnh.
+
+Trong phiên bản mã nguồn được rà soát, hàm `validate_input()` đã triển khai các kiểm tra cơ bản đối với dữ liệu của bài toán:
+
+- Kiểm tra đồ thị phải là đồ thị vô hướng đơn, không rỗng, liên thông và không chứa khuyên.
+- Kiểm tra đỉnh đích thuộc đồ thị.
+- Kiểm tra `weights`, `lower` và `upper` là các ánh xạ có cùng tập đỉnh với đồ thị.
+- Kiểm tra các giá trị trọng số, cận dưới, cận trên và độ dài cạnh phải là số thực hữu hạn.
+- Từ chối giá trị Boolean, bao gồm cả `bool` và `numpy.bool_`, nhằm tránh trường hợp Boolean được chấp nhận như một kiểu số nguyên.
+- Từ chối các giá trị NaN và vô cực.
+- Kiểm tra điều kiện \(0 \leq lower(v) \leq weights(v) \leq upper(v)\) tại mỗi đỉnh và yêu cầu độ dài cạnh phải dương.
+
+Các kiểm tra này giúp phát hiện một số lỗi dữ liệu phổ biến ngay tại giao diện đầu vào của bài toán, trước khi chuyển sang các bước xử lý cấu trúc cactus và xây dựng mô hình tối ưu.
+
+**Phạm vi kiểm tra và giới hạn**
+
+Phần kiểm tra trong mục này chỉ đưa ra nhận định đối với các điều kiện đã được triển khai trong `validate_input()`. Việc kiểm tra hình dạng vector, kích thước ma trận, tính toàn vẹn của cấu trúc CSR, chỉ số cột, giới hạn tổng thể của payload và tính hợp lệ của mọi trường trong chứng nhận LP chưa được xác lập đầy đủ trong phiên bản mã nguồn đang xét. Do đó, các nội dung này không được xem là những khả năng đã được xác minh của hệ thống.
+
+Đặc biệt, các hàm kiểm tra chứng nhận phân số hiện có thực hiện chuyển đổi và xử lý vector, ma trận, cũng như các thành phần đối ngẫu. Tuy nhiên, việc kiểm tra hình dạng và kích thước chưa bao phủ đầy đủ mọi trường hợp đầu vào sai cấu trúc. Vì vậy, không sử dụng các hàm này làm căn cứ để khẳng định hệ thống có khả năng chống lại mọi chứng nhận bị làm sai lệch hoặc mọi đầu vào cấu trúc độc hại.
+
+**Kết luận**
+
+Phiên bản hiện tại có cơ chế kiểm tra một số điều kiện đầu vào cơ bản, tập trung vào tính hợp lệ của đồ thị và tính hữu hạn, kiểu dữ liệu của các giá trị số. Phạm vi này hỗ trợ tăng độ tin cậy khi tiếp nhận dữ liệu bài toán, nhưng chưa cấu thành một cơ chế kiểm thử bảo mật toàn diện. Các kết luận của mục này vì vậy được giới hạn ở những kiểm tra đã được triển khai, không mở rộng thành khẳng định về khả năng xử lý an toàn mọi đầu vào độc hại.</WritingBlock>
+
+Căn cứ mã nguồn: `validate_input()` kiểm tra cấu trúc đồ thị, kiểu số, Boolean, tính hữu hạn và quan hệ giữa trọng số với các cận. <FileCite ref_id="turn1file1" line_range_start={21} line_range_end={68} />
+
+Hai hàm `fraction_lp_primal_dual_certificate()` và `fraction_audit_vertex_lp_dual()` chưa có đủ kiểm tra hình dạng và cấu trúc đầu vào để đưa ra kết luận rộng hơn. <FileCite ref_id="turn1file1" line_range_start={470} line_range_end={535} /> <FileCite ref_id="turn1file1" line_range_start={3405} line_range_end={3492} />
+
+## Trạng thái đề xuất của mục 6.7
+
+<badge color="success">Giữ bản rút gọn</badge> <badge color="warning">Chưa xác nhận PASS thực nghiệm</badge>
+
+- Không sửa mã lõi.
+- Không khôi phục các chức năng kiểm tra CSR hoặc certificate.
+- Không tuyên bố kiểm thử bảo mật toàn diện.
+- Chỉ đưa vào đồ án các kiểm tra có căn cứ từ mã nguồn.
+
+## Bạn chọn bước tiếp theo
+
+{@body const [choice,setChoice] = DIL.useState("approve")}
+<box border radius="lg" padding={3} gap={3}>
+  **Bạn muốn xử lý bản 6.7 thế nào?**
+  <radio-group direction="col" value={choice} onChange={setChoice}>
+    <radio value="approve">Duyệt bản 6.7 rút gọn, chuyển sang mục tiếp theo.</radio>
+    <radio value="test">Giữ bản này nhưng viết một cell Colab kiểm thử các kiểm tra đã có.</radio>
+    <radio value="revise">Sửa nội dung 6.7 trước khi duyệt.</radio>
+    <radio value="cut">Cắt toàn bộ mục 6.7 khỏi đồ án.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn(choice==="approve"?"Tôi duyệt bản 6.7 rút gọn. Chuyển sang mục tiếp theo.":choice==="test"?"Giữ bản 6.7 và viết một cell Colab hoàn chỉnh để kiểm thử đúng các kiểm tra đã có trong validate_input; không sửa mã lõi.":choice==="revise"?"Tiếp tục chỉnh sửa nội dung mục 6.7 trước khi duyệt.":"Tôi quyết định cắt toàn bộ mục 6.7 khỏi đồ án.")}>Gửi lựa chọn</button>
+</box>

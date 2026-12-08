@@ -1,0 +1,39 @@
+# Thesis01 v1.1.2 — technical readiness assessment
+
+## Scope of the score
+
+This is a score for **technical algorithm-candidate readiness for thesis
+submission**, not a claim of peer-reviewed acceptance, formal verification, or
+permission for public redistribution. The score is computed from explicit
+criteria and the reproducible evidence listed in
+`validation/VALIDATION_READINESS_v1.1.2.txt`.
+
+| Criterion | Weight | Awarded | Evidence / deduction |
+|---|---:|---:|---|
+| Mathematical model, assumptions and proof chain | 25 | 24 | Root-block reduction, hanging-branch dominance, aggregate equivalence, primal recovery and exact dual-objective preservation are documented; one point reserved for no proof-assistant formalization. |
+| Implementation and exact certificate path | 25 | 23 | Exact Fraction reconstruction, lifted dual audit on original vertex LP, independent verifier and graph-level recovery; two points reserved for dense rational simplex and no portable Farkas witness. |
+| Independent computational validation | 20 | 20 | 180 three-formulation fuzz cases, 3,000-vector adversarial test, 8,019 rational-grid vectors, 610 integer-grid vectors, 120 tests, exact stress and optimizer-free verifier. |
+| Complexity and performance evidence | 10 | 8 | Complexity is stated conservatively; four-family build/solve benchmark and CSR evidence; two points reserved for no sparse exact simplex and incomplete large-scale exact benchmark. |
+| Academic documentation and reproducibility | 10 | 9 | Algorithm chapter, corrected attachment notation, certificate gate, assumptions and validation records; one point reserved for no independent external review. |
+| Packaging and CI readiness | 10 | 9 | Versioned wheel/archive, checksums, local install smoke test and Python 3.11–3.13 CI matrix; one point reserved because hosted CI and Python 3.11/3.12 could not be executed here. |
+| **Total** | **100** | **93** | **Technical readiness: 93%.** |
+
+## Decision
+
+**The 90% technical readiness threshold is met (93/100).** This supports
+freezing v1.1.2 as the next research candidate and using it as the active
+project baseline. It does not mean all external release gates are complete.
+
+## Explicit non-claims / remaining external gates
+
+1. Obtain an independent mathematical review and incorporate any findings.
+2. Run hosted CI on Python 3.11, 3.12 and 3.13.
+3. Record the rights-holder's license decision before public redistribution.
+4. Consider sparse exact storage/simplex and portable Farkas certificates if
+   the thesis requires large-scale exact infeasibility certificates.
+5. Proof-assistant formalization is desirable but not required for this
+   technical readiness score; no such formalization is claimed.
+
+The candidate remains labeled **research candidate**. The score must not be
+rephrased as “publication accepted”, “formally verified”, or “public release
+cleared”.

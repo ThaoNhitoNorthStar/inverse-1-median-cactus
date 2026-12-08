@@ -1,0 +1,66 @@
+# Thesis01 v1.1.2 — Sparse Exact Simplex / Farkas research candidate
+
+This is a separate research candidate copied from the v1.1.2 research source. The original release bundle and its embedded research candidate archive are not modified. The package metadata remains version 1.1.2; this is not an official release.
+
+## Changes in this candidate working copy
+
+- Hardened exact rational input parsing: booleans are rejected instead of being treated as integers.
+- Sparse column keys must be integral indices; strings, floats and booleans are not silently coerced.
+- Hardened the internal Farkas verifier against non-mapping payloads and inconsistent `n_variables` dimensions.
+- Hardened the independent portable Farkas verifier to enforce declared `n_variables` against the encoded matrix dimensions.
+- In graph-LP reconstruction, an infeasibility certificate is now passed through `verify_portable_farkas_certificate`; the result is not marked verified without that independent check. A rejected certificate produces `exact_lp_infeasible_certificate_rejected`.
+- Added `tests/test_sparse_exact_deep.py` and `docs/SPARSE_EXACT_FARKAS_DEEP_TEST_MATRIX.md`.
+
+## Actual validation evidence
+
+Environment: Python 3.13.5.
+
+| Command / action | Observed result | Interpretation |
+|---|---|---|
+| `pytest -q` before candidate edits, on the packaged v1.1.2 research candidate | 134 passed in 12.65s | Initial source candidate baseline for this work |
+| `pytest -q tests/test_sparse_exact_deep.py` | 63 passed in 4.60s | New deep suite passed after corrections |
+| `pytest -q` after all candidate edits | 197 passed in 16.20s | Full candidate suite passed |
+| `python -m compileall -q thesis01 tests` | exit code 0 | Syntax compilation passed |
+| `pytest -q tests/test_sparse_exact_farkas.py tests/test_sparse_exact_deep.py --cov=thesis01.sparse_exact --cov=thesis01.independent_verifier --cov-report=term-missing` | 77 passed in 20.80s | Targeted coverage run passed |
+
+Targeted coverage report:
+
+| Module | Statement coverage |
+|---|---:|
+| `thesis01/sparse_exact.py` | 91% |
+| `thesis01/independent_verifier.py` | 32% |
+
+The independent verifier module also contains the graph-certificate verifier; the targeted Farkas suite does not exercise all graph-verifier branches. Therefore 32% is module-wide coverage, not Farkas-function-only coverage.
+
+A full-suite coverage run was attempted but exceeded the 120-second execution limit. Its partial output is not treated as a passing coverage run.
+
+## Wheel and isolated-install evidence
+
+Command:
+
+```bash
+python -m pip wheel . --no-deps --no-build-isolation -w dist
+python -m pip install --no-deps --target install_check dist/thesis01_inverse_cactus_median-1.1.2-py3-none-any.whl
+```
+
+Observed:
+
+- Wheel build succeeded.
+- Installation to a separate target directory succeeded.
+- Import and exact rational solve smoke test passed from that target.
+- Infeasible LP generated a portable Farkas certificate; independent verification passed from that target.
+
+Wheel SHA-256 is recorded in the candidate manifest.
+
+## Known limitations / not yet certified
+
+- Sparse dictionary/tableau implementation, not revised simplex with sparse LU; pivot fill-in remains possible.
+- Farkas v1 JSON payload stores `A` as dense rational strings; payload size may be O(m*n) even though the solver stores rows sparsely.
+- `reconstruct_vertex_lp_primal_dual_exact` still does not support equality rows at the graph-LP integration boundary. Standalone sparse solver and Farkas verifier support equality rows.
+- Unboundedness is reported as `RuntimeError("exact_lp_unbounded")`; no portable unbounded-ray certificate yet.
+- No comparative dense-vs-sparse / HiGHS performance benchmark has been completed in this run.
+- The certificate proves infeasibility of the exact LP encoded in the payload. Binding it cryptographically to an external original model requires a model hash or external model comparison.
+
+## Baseline preservation
+
+The original release bundle is retained unchanged. All edits and newly generated artifacts belong to this separate research candidate directory/archive. No official version bump or release claim is made.

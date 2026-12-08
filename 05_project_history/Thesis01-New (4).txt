@@ -1,0 +1,1136 @@
+## A1. Chứng minh phép nâng dual — kết quả suy ra
+
+Tôi đã đối chiếu trực tiếp quy ước dấu trong `fraction_audit_vertex_lp_dual` với cách xây dựng hai LP. Có thể viết chặt phần equality của dual objective; đây là kết quả suy luận từ đúng quy ước và hệ số trong mã, không chỉ là nhận xét từ kết quả chạy thử.
+
+Xét một nhánh \(S_i\), với \(\Delta_i=\sum_{v\in S_i}(x_v-w_v)\). Gọi:
+- \(y_j\le0\) là multiplier của hàng median tại đỉnh root-block \(x_j\);
+- \(p_v\le0\), \(q_v\le0\) là multiplier của hai hàng epigraph \(x_v-t_v\le w_v\), \(-x_v-t_v\le-w_v\);
+- \(\alpha_v\ge0\), \(\beta_v\le0\) là multiplier cận dưới và cận trên của \(x_v\).
+
+Với quy ước stationarity đang dùng, phương trình theo biến điều chỉnh của một đỉnh \(v\in S_i\) là:
+
+\[
+\sum_j A_{jv}y_j+p_v-q_v+\alpha_v+\beta_v=0,
+\]
+
+trong đó \(A_{jv}=d(r,v)-d(x_j,v)\), và các hàng median tại đỉnh treo có multiplier bằng 0.
+
+Khi chuyển từ biến điều chỉnh \(\Delta_v=x_v-w_v\) về biến gốc \(x_v\), dual objective thay đổi đúng một lượng:
+
+\[
+\begin{aligned}
+D_V-D_A
+&=\sum_{v\ne r}w_v
+\left(
+\sum_j A_{jv}y_j+p_v-q_v+\alpha_v+\beta_v
+\right)\\
+&=0.
+\end{aligned}
+\]
+
+Đẳng thức này dùng đồng thời ba điều: RHS của median row aggregate là \(-A w\); RHS hai hàng epigraph gốc là \(w_v,-w_v\); và cận aggregate là tổng các cận đã dịch \(l_v-w_v,u_v-w_v\). Vì vậy, không được bỏ qua các số hạng RHS median hoặc các số hạng dịch cận khi trình bày chứng minh.
+
+Đây là điểm then chốt: **dual objective được bảo toàn bởi phép tịnh tiến biến và stationarity**, không phải chỉ vì hai nghiệm primal có cùng chi phí.
+
+# Kết quả rà soát Thesis01 — A1, B1, B2, C1, D1, E1
+
+Tôi đã tiếp tục kiểm tra mã nguồn và tài liệu v1.1.1, xây dựng mô hình \(\sigma\) trong bộ nhớ, chạy các phép tái dựng LP hữu tỉ và kiểm toán dual. Không tạo, sửa, xuất hay ghi đè tệp; không thay đổi baseline.
+
+Có ba kết quả quan trọng:
+
+1. **A1:** Đã suy ra được đẳng thức dual objective một cách tường minh từ phương trình stationarity. Phần chứng minh có thể viết chặt hơn đáng kể so với câu kết luận hiện có trong tài liệu.
+2. **B2:** Mô hình biến tổng \(\sigma\) có thể giảm số phần tử khác 0 từ bậc \(R^2+\sum_B k_B^2\) xuống \(R+\sum_B k_B^2\). Prototype chạy bằng `Fraction` đã được kiểm toán chính xác trên các trường hợp thử. Tuy nhiên, bộ giải simplex hiện tại vẫn dense, nên giảm nnz chưa đồng nghĩa với tăng tốc.
+3. **E1:** Rà soát đối kháng không phát hiện phản ví dụ cho chuỗi định lý trong phạm vi đã thử. Tuy vậy, có các giới hạn triển khai và tài liệu phải giải quyết trước khi tuyên bố thuật toán đã hoàn tất.
+
+---
+
+## A1. Chứng minh dual lifting với equality của dual objective
+
+### A1.1. Quy ước LP và dual
+
+Xét aggregate LP ở tọa độ điều chỉnh \(\Delta\), với:
+
+\[
+\Delta_v=x_v-w_v.
+\]
+
+Hai hàng epigraph tại mỗi biến có dạng:
+
+\[
+\Delta_v-s_v\le0,\qquad
+-\Delta_v-s_v\le0.
+\]
+
+Cận điều chỉnh:
+
+\[
+l_v-w_v\le\Delta_v\le u_v-w_v.
+\]
+
+Trong vertex LP, hai hàng epigraph tương đương là:
+
+\[
+x_v-s_v\le w_v,\qquad
+-x_v-s_v\le-w_v.
+\]
+
+Theo quy ước trong `fraction_audit_vertex_lp_dual`:
+
+- Multiplier của hàng \(\le\) là không dương.
+- Multiplier cận dưới là không âm.
+- Multiplier cận trên là không dương.
+- Stationarity có dạng \(c-A^\top y-\alpha-\beta=0\).
+
+Ký hiệu:
+
+- \(y_j\le0\): multiplier của median row tại đỉnh root-block \(x_j\).
+- \(p_v\le0\): multiplier hàng epigraph dương.
+- \(q_v\le0\): multiplier hàng epigraph âm.
+- \(\alpha_v\ge0\): multiplier cận dưới.
+- \(\beta_v\le0\): multiplier cận trên.
+
+Đặt:
+
+\[
+A_{jv}=d(r,v)-d(x_j,v).
+\]
+
+Với các median row tại đỉnh root-block, \(A_{jv}\) không đổi khi \(v\) chạy trong cùng một nhánh.
+
+Phương trình stationarity theo biến \(x_v\) trong vertex LP là:
+
+\[
+\boxed{
+\sum_j A_{jv}y_j+p_v-q_v+\alpha_v+\beta_v=0.
+}
+\tag{A1}
+\]
+
+Các median row tại đỉnh nằm sâu trong nhánh có multiplier bằng 0.
+
+### A1.2. Vì sao dual objective được bảo toàn?
+
+Dual objective của aggregate LP là:
+
+\[
+D_A=
+\sum_j b_jy_j+
+\sum_i L_i\alpha_i+
+\sum_i U_i\beta_i,
+\]
+
+trong đó các hàng epigraph có RHS bằng 0, còn:
+
+\[
+L_i=\sum_{v\in S_i}(l_v-w_v),\qquad
+U_i=\sum_{v\in S_i}(u_v-w_v).
+\]
+
+Với vertex LP, dual objective là:
+
+\[
+D_V=
+\sum_v w_vp_v-\sum_v w_vq_v
++\sum_v l_v\alpha_v+\sum_v u_v\beta_v.
+\]
+
+Các median row của vertex LP có RHS bằng 0.
+
+RHS median row trong aggregate LP chính là RHS sau khi thay \(x_v=w_v+\Delta_v\):
+
+\[
+b_j=-\sum_v A_{jv}w_v.
+\]
+
+Các multiplier aggregate được sao chép xuống từng đỉnh trong nhánh:
+
+\[
+p_v=p_i,\quad q_v=q_i,\quad
+\alpha_v=\alpha_i,\quad\beta_v=\beta_i
+\quad (v\in S_i).
+\]
+
+Vì thế, hiệu hai dual objective là:
+
+\[
+\begin{aligned}
+D_V-D_A
+={}&
+\sum_v w_v\sum_j A_{jv}y_j\\
+&+\sum_v w_vp_v-\sum_v w_vq_v\\
+&+\sum_v w_v\alpha_v+\sum_v w_v\beta_v.
+\end{aligned}
+\]
+
+Gom theo từng đỉnh:
+
+\[
+D_V-D_A
+=
+\sum_v w_v
+\left(
+\sum_j A_{jv}y_j+p_v-q_v+\alpha_v+\beta_v
+\right).
+\]
+
+Theo stationarity (A1), mỗi ngoặc bằng 0. Do đó:
+
+\[
+\boxed{D_V=D_A.}
+\]
+
+Đây là chứng minh equality dual objective còn thiếu trong cách diễn đạt cũ.
+
+Nó cho thấy việc bảo toàn dual objective không dựa đơn thuần vào hai primal objective bằng nhau. Nó dựa vào phép tịnh tiến tọa độ \(\Delta_v=x_v-w_v\), sự biến đổi RHS và stationarity chính xác của từng biến gốc.
+
+### A1.3. Tính hợp lệ của multiplier cận
+
+Xét một nhánh \(S_i\). Nếu multiplier cận dưới aggregate \(\alpha_i>0\), complementary slackness cho:
+
+\[
+\Delta_i=L_i
+=\sum_{v\in S_i}(l_v-w_v).
+\]
+
+Mặt khác, mọi phân bổ hợp lệ thỏa:
+
+\[
+x_v-w_v\ge l_v-w_v.
+\]
+
+Tổng các bất đẳng thức bằng nhau, nên từng bất đẳng thức phải đạt dấu bằng:
+
+\[
+x_v=l_v,\qquad \forall v\in S_i.
+\]
+
+Do đó, việc sao chép \(\alpha_i\) xuống mọi multiplier cận dưới cá nhân là hợp lệ. Trường hợp cận trên hoàn toàn tương tự.
+
+### A1.4. Complementary slackness của epigraph
+
+Với \(\Delta_i>0\), phân bổ cùng dấu bảo đảm:
+
+\[
+x_v-w_v\ge0,\qquad
+s_v=x_v-w_v.
+\]
+
+Hàng epigraph dương tại từng đỉnh đều đạt dấu bằng; hàng âm có slack âm nghiêm ngặt nếu \(x_v>w_v\), và multiplier aggregate của hàng âm bằng 0.
+
+Trường hợp \(\Delta_i<0\) đối xứng.
+
+Với \(\Delta_i=0\), ta chọn phân bổ tất cả điều chỉnh bằng 0. Khi đó cả hai hàng epigraph tại từng đỉnh đều đạt dấu bằng.
+
+Như vậy, complementary slackness được bảo toàn theo phép phân bổ cùng dấu.
+
+<badge color="success">Kết quả A1</badge>
+
+Phép nâng dual có thể được phát biểu thành định lý đầy đủ:
+
+- Giữ nguyên dấu multiplier.
+- Bảo toàn stationarity.
+- Bảo toàn complementary slackness.
+- Bảo toàn dual objective theo đẳng thức vừa chứng minh.
+- Kết hợp primal recovery để có zero gap trên vertex LP.
+
+Tôi đã kiểm tra lại mã `lift_aggregate_dual_to_vertex_lp` và `fraction_audit_vertex_lp_dual`; quy ước dấu và cấu trúc multiplier phù hợp với lập luận trên.
+
+**Việc cần sửa trong tài liệu:** `VERTEX_LP_CERTIFICATE_GATE_v1.1.1.md` vẫn nói chưa có phép nâng dual đại số. Mô tả đó không còn đúng với mã hiện tại và phải được thay bằng mô tả hai lớp kiểm tra: dual lifting và tái dựng vertex LP độc lập. Tôi chưa sửa tệp vì bạn đã yêu cầu không tạo hoặc sửa tệp.
+
+---
+
+## B1. Phân tích độ phức tạp đúng theo mã hiện tại
+
+Ký hiệu:
+
+- \(n=|V|\), \(m=|E|\).
+- \(q\): số block kề trực tiếp với target.
+- \(R\): số nhánh gắn tại target.
+- \(k_B\): số đỉnh khác target trong root-block \(B\).
+
+Với cactus liên thông, số cạnh là \(O(n)\), nhưng số nhánh \(R\) có thể là \(O(n)\).
+
+### B1.1. Phân rã cây khối-khớp và tính message
+
+Trong `block_cut_tree_messages`:
+
+| Công đoạn | Độ phức tạp |
+|---|---:|
+| Tìm biconnected components | \(O(n+m)\) |
+| Xây incidence graph | \(O(n+m)\) |
+| Rooting incidence tree | \(O(n+m)\) |
+| Tính message khối lượng và cận | \(O(n+m)\) |
+| Duyệt và vật chất hóa các nhánh | \(O(n+m)\) |
+| Sắp xếp đỉnh trong nhánh | \(O(n\log n)\) |
+
+Phần message bottom-up thực sự tuyến tính theo kích thước đồ thị.
+
+### B1.2. Chi phí xây dựng snapshot hiện tại
+
+Trong `build_block_cut_dp_lp_snapshot`, có hai thao tác làm tăng chi phí:
+
+1. Tìm attachment vertices bằng cách quét toàn bộ danh sách đỉnh cho từng root-block: \(O(nq)\).
+2. Với mỗi median row, cấp phát một hàng có kích thước tỷ lệ với \(R\), đồng thời duyệt tất cả nhánh để đặt hệ số tổng khối lượng: \(O(R^2)\).
+
+Việc xây metric cục bộ và hệ số \(H_{ji}\) trong các root-block tốn:
+
+\[
+O\left(\sum_B k_B^2\right).
+\]
+
+Vì vậy, độ phức tạp xây snapshot hiện tại phù hợp hơn với:
+
+\[
+\boxed{
+T_{\mathrm{build}}
+=
+O\left(
+n+m+nq+R^2+\sum_B k_B^2+n\log n
+\right).
+}
+\]
+
+Bộ nhớ của snapshot dense:
+
+\[
+\boxed{
+S_{\mathrm{build}}=O(n+m+R^2).
+}
+\]
+
+Đây là điều chỉnh quan trọng so với mô tả trước đó vốn nhấn mạnh tính tuyến tính của message passing nhưng chưa tính đầy đủ chi phí tạo ma trận LP.
+
+### B1.3. Chi phí exact certificate
+
+Bộ giải simplex chính xác hiện tại không dùng sparse tableau. Trong `reconstruct_vertex_lp_primal_dual_exact`:
+
+- Ma trận sparse đầu vào, nếu có, được chuyển thành các hàng dense `Fraction`.
+- Tableau simplex lưu các hàng dense.
+- Mỗi pivot cập nhật toàn bộ hàng có liên quan.
+- Primal và dual được tái dựng bằng hai lần giải simplex độc lập.
+
+Với \(M\) hàng, \(N\) biến và \(P\) pivot, tableau có kích thước xấp xỉ:
+
+\[
+O\big(M(N+M)\big)
+\]
+
+vì còn các biến slack, surplus và artificial.
+
+Chi phí số học ở mức:
+
+\[
+O\big(PM(N+M)\big)
+\]
+
+phép toán hữu tỉ, chưa tính chi phí tăng theo độ dài bit của tử số và mẫu số. Đây không phải bảo đảm worst-case đa thức, vì số pivot của simplex không có cận đa thức tổng quát.
+
+Với aggregate LP, \(M,N=O(R)\); với vertex LP, \(M,N=O(n)\). Do certificate hiện tái dựng cả hai LP, không thể lấy độ phức tạp tuyến tính của block-cut message passing để đại diện cho toàn bộ quá trình chứng nhận.
+
+Một điểm triển khai khác: hàm dual lifting đang dùng `nodes.index(vertex)` bên trong các vòng lặp. Điều này có thể làm phần ánh xạ multiplier tăng lên \(O(n^2)\). Dùng bảng `node_index` tạo một lần sẽ giảm phần này về tuyến tính theo số đỉnh và số hàng được ánh xạ.
+
+### B1.4. Phân biệt ba khẳng định
+
+| Khẳng định | Có thể kết luận? |
+|---|---|
+| Block-cut decomposition và scalar messages tuyến tính | Có |
+| Xây aggregate LP hiện tại tuyến tính | Không |
+| Exact certificate có thời gian tuyến tính | Không |
+| Simplex hiện tại có bảo đảm đa thức | Không |
+| Cấu trúc cactus giúp giảm chi phí metric cần xây | Có |
+
+**Kết luận B1:** Luận văn có thể khẳng định DP giảm chi phí phân rã và loại bỏ nhu cầu tính all-pairs shortest paths trong bước dựng aggregate LP. Không nên khẳng định toàn bộ thuật toán giải và chứng nhận có độ phức tạp tuyến tính.
+
+---
+
+## B2. Mô hình tổng \(\sigma\) — prototype đã chạy
+
+### B2.1. Ý tưởng biến đổi
+
+Đặt:
+
+\[
+\boxed{
+\sigma=\Delta_0+\sum_{i=1}^{R}\Delta_i.
+}
+\]
+
+Đây là tổng điều chỉnh toàn đồ thị.
+
+Hàng median aggregate cũ:
+
+\[
+-a_j\Delta_0
+-a_j\sum_{i=1}^{R}\Delta_i
++\sum_{i:\,S_i\in B(j)}H_{ji}\Delta_i
+\le
+a_jW-\sum_{i:\,S_i\in B(j)}H_{ji}M_i^0.
+\]
+
+Sau khi thay bằng \(\sigma\):
+
+\[
+\boxed{
+-a_j\sigma+
+\sum_{i:\,S_i\in B(j)}H_{ji}\Delta_i
+\le
+a_jW-\sum_{i:\,S_i\in B(j)}H_{ji}M_i^0.
+}
+\]
+
+Các nhánh thuộc root-block khác không còn phải xuất hiện trong từng hàng median. Ảnh hưởng của chúng đã được gom vào \(\sigma\).
+
+Đây là phép biến đổi đại số chính xác, không phải xấp xỉ.
+
+### B2.2. Loại bỏ biến \(\Delta_0\)
+
+Ta có:
+
+\[
+\Delta_0=\sigma-\sum_i\Delta_i.
+\]
+
+Do đó hai hàng epigraph của target trở thành:
+
+\[
+\sigma-\sum_i\Delta_i-s_0\le0,
+\]
+
+\[
+-\sigma+\sum_i\Delta_i-s_0\le0.
+\]
+
+Hai cận của target trở thành:
+
+\[
+-\sigma+\sum_i\Delta_i\le-L_0,
+\]
+
+\[
+\sigma-\sum_i\Delta_i\le U_0.
+\]
+
+Các nhánh còn lại giữ nguyên:
+
+\[
+L_i\le\Delta_i\le U_i,
+\]
+
+\[
+\Delta_i-s_i\le0,\qquad
+-\Delta_i-s_i\le0.
+\]
+
+Vì bộ giải hiện tại yêu cầu biến có cận dưới hữu hạn, có thể đặt cận dư thừa cho \(\sigma\):
+
+\[
+L_\sigma=L_0+\sum_iL_i,\qquad
+U_\sigma=U_0+\sum_iU_i.
+\]
+
+Chọn:
+
+\[
+L_\sigma-1\le\sigma\le U_\sigma+1.
+\]
+
+Hai cận này luôn dư thừa và có slack nghiêm ngặt vì các hàng target và nhánh đã bảo đảm \(\sigma\in[L_\sigma,U_\sigma]\). Do đó multiplier của chúng phải bằng 0 trong một chứng nhận complementary slackness hợp lệ.
+
+### B2.3. Chứng minh tương đương
+
+Ánh xạ:
+
+\[
+(\Delta_0,\Delta_1,\ldots,\Delta_R)
+\longleftrightarrow
+(\sigma,\Delta_1,\ldots,\Delta_R)
+\]
+
+là song ánh, vì:
+
+\[
+\sigma=\Delta_0+\sum_i\Delta_i,\qquad
+\Delta_0=\sigma-\sum_i\Delta_i.
+\]
+
+Các hàng median, epigraph và cận target sau biến đổi đều là kết quả thay thế trực tiếp. Hàm mục tiêu:
+
+\[
+\min\sum_{i=0}^{R}s_i
+\]
+
+không thay đổi.
+
+Do đó hai mô hình có cùng tập nghiệm sau phép đổi tọa độ và cùng giá trị tối ưu.
+
+### B2.4. Số phần tử khác 0
+
+Trong mô hình cũ, mỗi median row có hệ số ở tất cả các biến \(\Delta_i\), nên số phần tử khác 0 có thành phần \(O(R^2)\).
+
+Trong mô hình \(\sigma\), median row chỉ chứa:
+
+- Một hệ số ở cột \(\sigma\).
+- Các hệ số \(H_{ji}\) thuộc chính root-block của row đó.
+
+Vì vậy:
+
+\[
+\boxed{
+\operatorname{nnz}(A_\sigma)
+=
+O\left(R+\sum_B k_B^2\right).
+}
+\]
+
+Mô hình cũ có:
+
+\[
+\operatorname{nnz}(A_{\mathrm{old}})
+=
+O\left(R^2+\sum_B k_B^2\right).
+\]
+
+Cải thiện đáng kể nhất xuất hiện khi target kề nhiều bridge hoặc nhiều root-block nhỏ. Nếu toàn bộ nhánh nằm trong một chu trình lớn thì \(\sum_B k_B^2\) vẫn có thể là \(O(R^2)\); mô hình \(\sigma\) không làm biến mất cấu trúc dense nội bộ của chu trình.
+
+### B2.5. Kiểm tra prototype trong bộ nhớ
+
+Tôi xây dựng mô hình \(\sigma\) từ snapshot hiện tại, tái dựng primal-dual hữu tỉ và kiểm toán bằng `fraction_audit_vertex_lp_dual`.
+
+<badge color="success">4/4 mô hình đối chiếu đạt</badge>
+
+| Đồ thị | Objective cũ | Objective \(\sigma\) | Primal mapping |
+|---|---:|---:|---|
+| Path 5 đỉnh | 13 | 13 | Khớp chính xác |
+| Cycle 5 đỉnh | 6 | 6 | Khớp chính xác |
+| Hai tam giác chung articulation và một bridge | 0 | 0 | Khớp chính xác |
+| Cycle 4 đỉnh, cận hỗn hợp | 4 | 4 | Khớp chính xác |
+
+Cả hai LP đều có exact audit thành công trong bốn trường hợp.
+
+Tôi còn kiểm tra một trường hợp có điều chỉnh khác 0: star 5 đỉnh, một lá có trọng số 10 trong khi ba lá còn lại bị cố định ở trọng số 1.
+
+Kết quả:
+
+- Objective \(\sigma\): \(7\).
+- Dual audit trên LP \(\sigma\): đạt, gap bằng 0.
+- Ánh xạ dual trở lại aggregate LP cũ: đạt, gap bằng 0.
+- Nâng tiếp lên vertex LP: đạt, gap bằng 0.
+- Primal recovered: trọng số lá nặng giảm từ 10 xuống 3.
+
+Đây là một kiểm tra có giá trị vì không chỉ đối chiếu objective mà còn kiểm tra cả chuỗi dual.
+
+### B2.6. Benchmark số phần tử khác 0
+
+Trên các star graph, mỗi lá là một bridge root-block riêng:
+
+| Số nhánh \(R\) | nnz mô hình cũ | nnz mô hình \(\sigma\) | Tỷ lệ mới/cũ |
+|---:|---:|---:|---:|
+| 10 | 154 | 106 | 68,83% |
+| 30 | 1.054 | 306 | 29,03% |
+| 60 | 3.904 | 606 | 15,52% |
+| 100 | 10.504 | 1.006 | 9,58% |
+
+<Chart content={{"chartType":"line","meta":{"title":"Số phần tử khác 0 theo số nhánh","description":"So sánh hai cách biểu diễn trên star graph; số liệu đếm trực tiếp từ snapshot trong bộ nhớ."},"xKey":"branches","series":[{"dataKey":"old","label":"Aggregate LP hiện tại"},{"dataKey":"sigma","label":"Aggregate LP với sigma"}],"data":[{"branches":"10","old":154,"sigma":106},{"branches":"30","old":1054,"sigma":306},{"branches":"60","old":3904,"sigma":606},{"branches":"100","old":10504,"sigma":1006}]}}/>
+
+### B2.7. Một cảnh báo quan trọng: nnz giảm nhưng exact solve chưa nhanh hơn
+
+Tôi đo một lượt exact reconstruction trên hai cấu hình star graph:
+
+| \(R\) | Exact solve cũ | Exact solve \(\sigma\) |
+|---:|---:|---:|
+| 10 | 0,0410 s | 0,0883 s |
+| 30 | 0,5546 s | 1,7961 s |
+
+Ở \(R=30\), số pivot primal/dual của mô hình cũ là 91/69, còn mô hình \(\sigma\) là 129/152.
+
+Đây là phép đo một lượt, không phải benchmark thống kê. Nhưng nó xác nhận một điểm quan trọng: **giảm số phần tử khác 0 không tự động làm bộ giải dense hiện tại nhanh hơn**. Mô hình \(\sigma\) có thêm hai hàng target, đồng thời tableau dense vẫn xử lý các vị trí 0.
+
+### B2.8. Vì sao chưa thể gọi đây là sparse exact simplex?
+
+Tôi thử trực tiếp tạo SciPy CSR từ ma trận chứa `Fraction`. SciPy từ chối kiểu dữ liệu `object`; chỉ hỗ trợ các kiểu số chuẩn. Ngay cả khi đưa một sparse numeric matrix vào bộ tái dựng exact hiện tại, mã sẽ chuyển các hàng thành danh sách dense `Fraction`.
+
+Vì vậy, để đạt sparse exact thực sự cần:
+
+- Một cấu trúc `ExactCSR` riêng với `indptr`, `indices`, `data: Fraction`.
+- Sparse row dictionary cho tableau.
+- Sparse column index để tìm reduced cost.
+- Pivot chỉ cập nhật các phần tử trong support của hàng pivot.
+- Xóa hệ số 0 sau phép pivot.
+- Giới hạn fill-in và độ dài bit của phân số.
+- Exact audit độc lập vẫn dùng số hữu tỉ.
+
+**Kết luận B2:** Mô hình \(\sigma\) có cơ sở toán học và đã qua kiểm tra exact prototype. Đây là hướng cải tiến tốt cho đồ thị có nhiều root-block. Nhưng chưa có sparse exact simplex, nên chưa thể tuyên bố hiệu năng exact đã được cải thiện.
+
+---
+
+## C1. Thiết kế benchmark mở rộng
+
+Benchmark phải tách riêng bốn chi phí: xây dựng mô hình, giải số, giải exact và chứng nhận. Nếu chỉ đo thời gian tổng, ta không biết cải tiến nằm ở cấu trúc đồ thị, số biến, hay bộ giải.
+
+### C1.1. Các mô hình cần so sánh
+
+| Mô hình | Vai trò |
+|---|---|
+| Vertex LP | Mốc đối chiếu trực tiếp |
+| Aggregate LP hiện tại | Đánh giá lợi ích của gom nhánh |
+| Block-cut DP LP | Đánh giá chi phí xây dựng bằng message passing |
+| Aggregate \(\sigma\) | Đánh giá cấu trúc sparse mới |
+
+Không nên gộp Aggregate LP hiện tại và Block-cut DP LP thành hai thuật toán tối ưu khác nhau nếu chúng chỉ khác cách xây dựng cùng một mô hình toán học.
+
+### C1.2. Bộ đồ thị benchmark
+
+| Họ đồ thị | Mục đích |
+|---|---|
+| Path | Kiểm tra cấu trúc sâu, ít chu trình |
+| Cycle | Kiểm tra root-block lớn |
+| Star/bridge bouquet | Kiểm tra nhiều root-block |
+| Bouquet of cycles | Kiểm tra nhiều chu trình chung articulation |
+| Chain of cycles | Kiểm tra block-cut tree sâu |
+| Mixed cactus | Kiểm tra cấu trúc kết hợp sâu và rộng |
+
+Kích thước đề xuất:
+
+\[
+n\in\{25,50,100,200,400\}.
+\]
+
+Không nhất thiết mọi trường hợp phải chạy exact simplex đến cùng kích thước. Với exact solver, nên cho phép trạng thái `size_limit` hoặc `pivot_limit` và ghi nhận trung thực.
+
+### C1.3. Các đại lượng cần đo
+
+| Nhóm | Chỉ số |
+|---|---|
+| Đồ thị | \(n,m\), số block, số articulation, \(q,R,\max k_B\) |
+| Build | Thời gian decomposition, messages, metric, LP assembly |
+| LP | Số biến, số hàng, nnz, kích thước dense tương đương |
+| Numerical | Thời gian HiGHS, status, objective |
+| Exact | Thời gian primal reconstruction, dual reconstruction, pivot count |
+| Certificate | Thời gian audit, dual lifting, vertex LP rebuild |
+| Bộ nhớ | Peak RSS, peak memory |
+| Số học | Bit length lớn nhất của tử số và mẫu số |
+
+### C1.4. Quy trình đo
+
+Để benchmark có giá trị khoa học:
+
+1. Sinh một tập graph input cố định bằng seed đã công bố.
+2. Dùng cùng trọng số, cận, target và edge length cho mọi mô hình.
+3. Chạy warm-up trước khi đo.
+4. Đảo thứ tự các mô hình giữa các lượt để giảm sai lệch do trạng thái máy.
+5. Đo tối thiểu 7 lượt cho phần numerical và build.
+6. Báo cáo median, IQR và peak memory.
+7. Đo exact certificate riêng; không trộn vào thời gian HiGHS.
+8. Ghi số pivot, trạng thái chứng nhận và objective hữu tỉ.
+
+Đặc biệt, benchmark phải tách hai khái niệm:
+
+- `build_time`: chỉ thời gian tạo LP snapshot.
+- `exact_certificate_time`: bao gồm exact reconstruction và các bước kiểm toán được yêu cầu.
+
+Đối với DP certificate hiện tại, cần tách tiếp:
+
+\[
+T_{\mathrm{cert}}
+=
+T_{\mathrm{agg\ exact}}
++T_{\mathrm{recovery}}
++T_{\mathrm{vertex\ build}}
++T_{\mathrm{vertex\ exact}}
++T_{\mathrm{audit}}.
+\]
+
+### C1.5. Những gì đã xác minh và chưa xác minh
+
+Đã chạy trong lượt này:
+
+- Đếm nnz của mô hình cũ và \(\sigma\) trên bốn kích thước star graph.
+- Exact reconstruction và audit của hai mô hình trên \(R=10,30\).
+- Một ca nonzero adjustment có dual lifting thành công.
+- Đối chiếu primal objective trên bốn cấu trúc cactus nhỏ.
+
+Chưa chạy:
+
+- Benchmark đầy đủ 5 họ đồ thị, 5 kích thước.
+- Peak RSS theo từng mô hình.
+- Phân tích độ dài bit của các phân số.
+- Benchmark lặp nhiều lượt với median/IQR.
+- So sánh exact certificate toàn phần trên cùng tập graph ở nhiều quy mô.
+
+Do đó, chưa thể tuyên bố mô hình \(\sigma\) nhanh hơn. Bằng chứng hiện tại chỉ xác nhận **cải thiện cấu trúc sparsity**, chưa xác nhận cải thiện thời gian exact solve.
+
+---
+
+## E1. Phản biện đối kháng các định lý và giả thiết
+
+Tôi rà soát các định lý theo hướng tìm điều kiện bị thiếu, trường hợp biên và khả năng suy luận sai.
+
+### E1.1. Phạm vi đầu vào
+
+| Giả thiết | Kiểm tra |
+|---|---|
+| Graph liên thông | Cần thiết để dùng một metric graph thống nhất |
+| Simple cactus | Đảm bảo mỗi block là bridge hoặc cycle đơn |
+| Edge length dương | Đảm bảo Dijkstra chính xác áp dụng |
+| Trọng số không âm | Cần cho lập luận median và \(H_{ji}M_i\ge0\) |
+| Cận hữu hạn | Cần cho aggregate interval và exact reconstruction |
+| \(l_v\le w_v\le u_v\) | Đảm bảo 0 thuộc từng khoảng điều chỉnh |
+| Median trên tập đỉnh | Là phạm vi của các median inequalities hiện tại |
+
+Nếu luận văn mở rộng sang median trên mọi điểm bên trong cạnh, chứng minh hiện tại chưa đủ. Đây phải là giới hạn phạm vi được ghi rõ.
+
+### E1.2. Phản biện root-block dominance
+
+Ta có:
+
+\[
+H_{ji}=a_j+a_i-d(x_j,x_i)\ge0
+\]
+
+do bất đẳng thức tam giác. Với \(i=j\):
+
+\[
+H_{jj}=2a_j.
+\]
+
+Từ median row:
+
+\[
+\sum_iH_{ji}M_i\le a_jT
+\]
+
+và \(M_i\ge0\), suy ra:
+
+\[
+2a_jM_j\le a_jT
+\Longrightarrow M_j\le T/2.
+\]
+
+Lập luận không yêu cầu root-block chỉ có một chu trình. Nó chỉ yêu cầu các đường đi và metric được tính đúng.
+
+### E1.3. Phản biện phép nén nhánh
+
+Một điểm dễ sai là cho rằng mọi tổng điều chỉnh trong interval đều có thể phân bổ cùng dấu. Điều này chỉ đúng vì:
+
+\[
+l_v-w_v\le0\le u_v-w_v
+\]
+
+tại từng đỉnh.
+
+Nếu trọng số ban đầu không nằm trong cận, hoặc cận không hữu hạn, phép nén cần xem xét lại. Trong phạm vi đầu vào của Thesis01, điều kiện này được kiểm tra khi xây messages.
+
+### E1.4. Phản biện dual lifting
+
+Các trường hợp nguy hiểm nhất:
+
+- Nhánh có nhiều đỉnh và các cận khác nhau.
+- Chỉ một phía của nhánh còn capacity.
+- Một số đỉnh bị cố định, một số đỉnh có thể điều chỉnh.
+- Aggregate delta bằng 0.
+- Aggregate delta nằm đúng endpoint.
+- Target có cận cố định.
+- Nhiều median row cùng active.
+
+Lập luận cùng dấu và endpoint aggregation xử lý được các trường hợp này. Tôi đã chạy thêm một số ca đại diện bằng `Fraction`:
+
+<badge color="success">5/5 ca graph-level exact certificate đạt</badge>
+
+| Ca đối kháng | Kết quả |
+|---|---|
+| Graph chỉ có một đỉnh | Certificate exact, objective 0 |
+| Cycle 4, mọi cạnh bằng 1, trọng số cố định bằng nhau | Certificate exact, objective 0 |
+| Hai tam giác chung articulation, mọi trọng số ban đầu bằng 0 | Certificate exact, objective 0 |
+| Path 5, capacity điều chỉnh một phía | Certificate exact, objective 4 |
+| Star 5, một nhánh có trọng số quá lớn | Certificate exact, objective 7 |
+
+Với star cuối cùng, phép nâng dual được kiểm toán trên vertex LP với primal objective và dual objective đều bằng 7, gap chính xác bằng 0.
+
+Một ca cycle 4 khác, trọng số cố định \((1,2,3,4)\), target tại đỉnh 0, được bộ tái dựng phân loại vô nghiệm. Đây là kết quả hợp lý: do cận cố định, không thể thay trọng số, trong khi target không phải median của vector đó.
+
+### E1.5. Những điểm chưa được chứng minh hoặc cần ghi giới hạn
+
+1. Chưa có formal proof bằng proof assistant.
+2. Chưa có phản biện độc lập từ một nhà nghiên cứu khác.
+3. Exact certificate của LP khả thi có primal-dual witness; nhánh infeasible hiện trả trạng thái từ Phase I nhưng chưa xuất một Farkas certificate độc lập, portable.
+4. Đường giải numerical float64 vẫn không tự động có cùng ngữ nghĩa với LP hữu tỉ từ graph input trong mọi trường hợp.
+5. Exact simplex không có bảo đảm đa thức về số pivot.
+6. Sparse exact simplex chưa tồn tại trong code.
+7. Benchmark hiện tại chưa đủ để đưa ra kết luận hiệu năng trên quy mô lớn.
+
+**Kết luận E1:** Trong phạm vi đã rà soát, chưa phát hiện phản ví dụ toán học cho các định lý cốt lõi. Tuy nhiên, kết quả này là kiểm tra nội bộ có hệ thống, không phải phản biện độc lập hoặc chứng minh hình thức.
+
+---
+
+## D1. Bản thảo chương thuật toán
+
+Dưới đây là bản thảo học thuật có thể dùng làm nền cho chương phương pháp. Tôi chọn cách gọi chính xác là *thuật toán xây dựng mô hình LP bằng truyền thông điệp trên cây khối-khớp*: phần DP tính các thông tin nhánh và xây mô hình aggregate; bài toán tối ưu cuối cùng vẫn được giải bằng LP. Cách gọi này tránh tạo ấn tượng rằng DP đã thay thế hoàn toàn bộ giải LP.
+
+<WritingBlock id="73184" variant="document"># CHƯƠNG X. THUẬT TOÁN PHÂN RÃ THEO CÂY KHỐI-KHỚP CHO BÀI TOÁN INVERSE VERTEX 1-MEDIAN TRÊN CACTUS GRAPH
+
+## 1. Phát biểu bài toán
+
+Cho đồ thị vô hướng liên thông \(G=(V,E)\) thuộc lớp cactus đơn. Mỗi cạnh \(e\in E\) có độ dài hữu tỉ dương \(\ell_e>0\). Mỗi đỉnh \(v\in V\) có trọng số ban đầu \(w_v\), cận dưới \(l_v\) và cận trên \(u_v\), thỏa mãn
+
+\[
+0\le l_v\le w_v\le u_v<\infty.
+\]
+
+Cho trước một đỉnh đích \(r\in V\). Bài toán inverse vertex 1-median yêu cầu tìm vector trọng số mới \(x=(x_v)_{v\in V}\) sao cho \(r\) là weighted 1-median trên tập đỉnh của đồ thị và tổng chi phí điều chỉnh là nhỏ nhất:
+
+\[
+\min_{x}\sum_{v\in V}|x_v-w_v|
+\]
+
+với các điều kiện
+
+\[
+l_v\le x_v\le u_v,\qquad v\in V,
+\]
+
+và
+
+\[
+\sum_{v\in V}x_vd_G(r,v)
+\le
+\sum_{v\in V}x_vd_G(q,v),
+\qquad \forall q\in V.
+\]
+
+Trong chương này, median được giới hạn trên tập đỉnh của đồ thị. Kết quả không mặc nhiên mở rộng sang bài toán median trên toàn bộ điểm liên tục nằm trên các cạnh.
+
+Đặt biến điều chỉnh
+
+\[
+\Delta_v=x_v-w_v.
+\]
+
+Khi đó, bài toán tối thiểu hóa tổng trị tuyệt đối có thể được biểu diễn bằng các biến epigraph \(t_v\ge0\):
+
+\[
+\min \sum_{v\in V}t_v,
+\]
+
+\[
+\Delta_v-t_v\le0,\qquad
+-\Delta_v-t_v\le0,
+\]
+
+\[
+l_v-w_v\le\Delta_v\le u_v-w_v.
+\]
+
+Các bất đẳng thức median được xây dựng từ khoảng cách ngắn nhất chính xác trên đồ thị.
+
+## 2. Phân rã cây khối-khớp
+
+Vì \(G\) là cactus đơn, mỗi thành phần hai-liên-thông cực đại của \(G\) là một bridge hoặc một chu trình đơn. Xây dựng đồ thị incidence giữa các đỉnh và các block. Đồ thị incidence này là một cây, gọi là cây khối-khớp.
+
+Gốc hóa cây incidence tại đỉnh \(r\). Mỗi block kề với \(r\) tạo ra các nhánh con bắt đầu từ những đỉnh khác \(r\) thuộc block đó. Ký hiệu các nhánh này là
+
+\[
+S_1,S_2,\ldots,S_R.
+\]
+
+Các nhánh tạo thành một phân hoạch của \(V\setminus\{r\}\).
+
+Với mỗi nhánh \(S_i\), xác định ba đại lượng:
+
+\[
+M_i^0=\sum_{v\in S_i}w_v,
+\]
+
+\[
+L_i=\sum_{v\in S_i}(l_v-w_v),
+\]
+
+\[
+U_i=\sum_{v\in S_i}(u_v-w_v).
+\]
+
+Do \(l_v\le w_v\le u_v\), ta có \(L_i\le0\le U_i\).
+
+Nếu \(\Delta_i\) là tổng điều chỉnh của nhánh \(S_i\), thì miền giá trị khả thi của biến này là
+
+\[
+L_i\le\Delta_i\le U_i.
+\]
+
+Thông tin về khối lượng và khả năng điều chỉnh của mỗi nhánh được tính bằng truyền thông điệp từ dưới lên trên cây khối-khớp. Mỗi message lưu tổng trọng lượng ban đầu, tổng capacity giảm và tổng capacity tăng của cây con tương ứng.
+
+## 3. Điều kiện median tại các đỉnh root-block
+
+Xét một block \(B\) kề với target \(r\). Gọi \(x_j\) là một đỉnh khác \(r\) thuộc \(B\), và \(x_i\) là attachment vertex của nhánh \(S_i\).
+
+Đặt
+
+\[
+a_j=d_G(r,x_j),\qquad
+a_i=d_G(r,x_i),
+\]
+
+và
+
+\[
+H_{ji}=a_j+a_i-d_G(x_j,x_i).
+\]
+
+Với nhánh thuộc cùng root-block với \(x_j\), hệ số \(H_{ji}\) được xác định theo metric của block. Với nhánh thuộc root-block khác, đường đi từ \(x_j\) đến nhánh đó đi qua \(r\), do đó \(H_{ji}=0\).
+
+Theo bất đẳng thức tam giác,
+
+\[
+H_{ji}\ge0,
+\]
+
+và
+
+\[
+H_{jj}=2a_j.
+\]
+
+Gọi \(M_i\) là tổng trọng lượng đã điều chỉnh trong nhánh \(S_i\), và \(T\) là tổng trọng lượng toàn đồ thị. So sánh tổng khoảng cách có trọng số tại \(x_j\) và tại \(r\) cho:
+
+\[
+F(x_j)-F(r)
+=
+a_jT-\sum_iH_{ji}M_i.
+\]
+
+Do đó, điều kiện \(F(r)\le F(x_j)\) tương đương với
+
+\[
+\sum_iH_{ji}M_i\le a_jT.
+\]
+
+### Bổ đề dominance của nhánh treo
+
+Nếu tất cả các bất đẳng thức median tại các đỉnh root-block đều được thỏa mãn, thì không có đỉnh nào nằm sâu trong nhánh treo tốt hơn target.
+
+Thật vậy, từ bất đẳng thức median tại \(x_j\), tính không âm của \(H_{ji}\) và \(H_{jj}=2a_j\), suy ra
+
+\[
+2a_jM_j\le a_jT.
+\]
+
+Vì \(a_j>0\),
+
+\[
+M_j\le\frac{T}{2}.
+\]
+
+Với một đỉnh \(q\in S_j\), mọi đường đi từ \(q\) ra ngoài nhánh đều đi qua attachment vertex \(x_j\). Bất đẳng thức tam giác cho:
+
+\[
+F(q)-F(x_j)
+\ge d_G(q,x_j)(T-2M_j)\ge0.
+\]
+
+Do \(F(x_j)\ge F(r)\), suy ra \(F(q)\ge F(r)\). Vì vậy, chỉ cần kiểm tra các đỉnh trong root-block.
+
+## 4. Aggregate LP
+
+Đặt
+
+\[
+W=\sum_{v\in V}w_v,
+\]
+
+và gọi \(\Delta_0\) là điều chỉnh tại target. Tổng trọng lượng sau điều chỉnh là
+
+\[
+T=W+\Delta_0+\sum_{i=1}^{R}\Delta_i.
+\]
+
+Thay
+
+\[
+M_i=M_i^0+\Delta_i
+\]
+
+vào bất đẳng thức median tại \(x_j\), ta thu được:
+
+\[
+-a_j\Delta_0
+-a_j\sum_{i=1}^{R}\Delta_i
++\sum_{i:\,S_i\subseteq B(j)}H_{ji}\Delta_i
+\le
+a_jW-\sum_{i:\,S_i\subseteq B(j)}H_{ji}M_i^0.
+\]
+
+Đặc biệt, mọi nhánh đều xuất hiện trong tổng \(-a_j\sum_i\Delta_i\), kể cả các nhánh thuộc root-block khác. Đây là điều kiện cần thiết để bảo đảm tương đương với bất đẳng thức median ban đầu.
+
+Đặt \(s_i\ge0\) là biến epigraph cho \(|\Delta_i|\), với \(i=0,\ldots,R\). Aggregate LP có dạng:
+
+\[
+\min\sum_{i=0}^{R}s_i
+\]
+
+với các hàng median vừa xây dựng,
+
+\[
+\Delta_i-s_i\le0,\qquad
+-\Delta_i-s_i\le0,
+\]
+
+và các cận
+
+\[
+L_i\le\Delta_i\le U_i.
+\]
+
+Đối với target, \(L_0=l_r-w_r\) và \(U_0=u_r-w_r\).
+
+## 5. Tính tương đương của aggregate LP và vertex LP
+
+### Bổ đề về miền điều chỉnh tổng
+
+Với một nhánh \(S_i\), mọi tổng điều chỉnh thuộc khoảng
+
+\[
+[L_i,U_i]
+\]
+
+đều có thể phân bổ về các đỉnh trong nhánh.
+
+Nếu \(\Delta_i\ge0\), phân bổ lượng tăng theo các capacity \(u_v-w_v\). Nếu \(\Delta_i<0\), phân bổ lượng giảm theo các capacity \(w_v-l_v\). Vì khoảng điều chỉnh của từng đỉnh đều chứa 0, phép phân bổ cùng dấu luôn khả thi.
+
+Theo bất đẳng thức tam giác:
+
+\[
+\sum_{v\in S_i}|x_v-w_v|
+\ge
+\left|\sum_{v\in S_i}(x_v-w_v)\right|
+=|\Delta_i|.
+\]
+
+Phép phân bổ cùng dấu đạt dấu bằng. Vì vậy, chi phí điều chỉnh tối thiểu tại một tổng điều chỉnh cố định bằng \(|\Delta_i|\).
+
+### Định lý tương đương
+
+Aggregate LP có cùng giá trị tối ưu với vertex LP.
+
+Một chiều: từ một nghiệm vertex LP, cộng các điều chỉnh trong từng nhánh để tạo \(\Delta_i\). Các hàng median aggregate được suy ra từ các hàng median vertex tại root-block. Bất đẳng thức tam giác bảo đảm chi phí aggregate không vượt chi phí vertex.
+
+Chiều ngược lại: từ nghiệm aggregate LP, phân bổ từng \(\Delta_i\) theo cùng dấu trong nhánh. Bổ đề dominance bảo đảm target là median trên toàn bộ tập đỉnh. Chi phí điều chỉnh sau phân bổ bằng tổng trị tuyệt đối của các \(\Delta_i\), không vượt objective epigraph của aggregate LP.
+
+Tại nghiệm tối ưu, các epigraph có thể được chọn chặt bằng trị tuyệt đối tương ứng. Do đó hai giá trị tối ưu bằng nhau.
+
+## 6. Chứng nhận dual và phép nâng về vertex LP
+
+Aggregate dual được ánh xạ về vertex LP bằng cách:
+
+1. Sao chép multiplier median đến các hàng median root-block tương ứng.
+2. Đặt multiplier của median row tại đỉnh treo bằng 0.
+3. Sao chép multiplier hai hàng epigraph của nhánh đến từng đỉnh trong nhánh.
+4. Sao chép multiplier cận dưới và cận trên aggregate đến từng cận cá nhân.
+5. Sao chép multiplier cận dưới của epigraph aggregate đến các biến epigraph cá nhân.
+
+Do hệ số median không đổi trong mỗi nhánh, phương trình stationarity aggregate trở thành phương trình stationarity của từng biến vertex. Phép phân bổ cùng dấu bảo toàn complementary slackness cho epigraph; điều kiện endpoint bảo toàn complementary slackness cho các cận.
+
+Cuối cùng, equality của dual objective được suy ra bằng cách lấy tổng stationarity theo từng biến trọng số gốc. Cụ thể:
+
+\[
+D_V-D_A
+=
+\sum_v w_v
+\left(
+\sum_jA_{jv}y_j+p_v-q_v+\alpha_v+\beta_v
+\right)=0.
+\]
+
+Do đó, nếu aggregate primal-dual pair là một cặp tối ưu chính xác, cặp primal recovered và dual lifted tạo thành một chứng nhận tối ưu chính xác cho vertex LP.
+
+## 7. Thuật toán
+
+**Thuật toán X. Block-cut message-passing aggregate LP**
+
+**Đầu vào:** Cactus graph \(G\), target \(r\), trọng số \(w\), cận \(l,u\).
+
+**Đầu ra:** Nghiệm điều chỉnh trọng số và trạng thái chứng nhận.
+
+1. Kiểm tra tính hợp lệ của graph, edge length, trọng số và cận.
+2. Xây dựng block-cut incidence tree.
+3. Root incidence tree tại \(r\).
+4. Tính các message khối lượng và capacity từ dưới lên.
+5. Tạo các nhánh \(S_i\) và tổng \(M_i^0,L_i,U_i\).
+6. Tính metric chính xác bên trong từng root-block.
+7. Xây dựng aggregate median rows và epigraph constraints.
+8. Giải aggregate LP bằng numerical LP solver nếu cần lấy nghiệm đề xuất.
+9. Nếu yêu cầu chứng nhận, tái dựng primal-dual hữu tỉ.
+10. Phân bổ các aggregate delta về từng đỉnh.
+11. Nâng dual về vertex LP.
+12. Kiểm tra primal feasibility, dual signs, stationarity, complementary slackness và zero gap bằng số học hữu tỉ.
+13. Kiểm tra lại điều kiện median và chi phí trực tiếp trên graph.
+14. Chỉ công nhận tối ưu khi tất cả cổng kiểm tra đều đạt.
+
+## 8. Phân tích độ phức tạp
+
+Đặt \(q\) là số root-block kề target, \(R\) là số nhánh và \(k_B\) là số đỉnh khác target trong root-block \(B\).
+
+Phân rã cactus, xây incidence tree và tính scalar messages có chi phí \(O(n+m)\). Việc vật chất hóa các nhánh có chi phí \(O(n+m+n\log n)\).
+
+Trong implementation hiện tại, việc quét toàn bộ danh sách đỉnh cho từng root-block tốn \(O(nq)\). Việc tạo các median rows dense tốn \(O(R^2)\), còn metric cục bộ tốn \(O(\sum_B k_B^2)\).
+
+Vì vậy:
+
+\[
+T_{\mathrm{build}}
+=
+O(n+m+nq+R^2+\sum_B k_B^2+n\log n).
+\]
+
+Bộ nhớ snapshot dense là \(O(n+m+R^2)\).
+
+Bộ giải rational simplex hiện tại sử dụng tableau dense. Với \(M\) hàng, \(N\) biến và \(P\) pivot, chi phí số học có dạng \(O(PM(N+M))\), chưa tính độ dài bit của các phân số. Số pivot không có bảo đảm đa thức tổng quát.
+
+Do đó, phần phân rã cây khối-khớp có chi phí tuyến tính, nhưng toàn bộ quy trình LP và exact certification không có độ phức tạp tuyến tính.
+
+## 9. Phạm vi và giới hạn
+
+Kết quả áp dụng cho cactus graph liên thông, đơn, có độ dài cạnh hữu tỉ dương, trọng số không âm và cận hữu hạn chứa trọng số ban đầu. Median được giới hạn trên tập đỉnh.
+
+Mô hình aggregate hiện tại vẫn được giải bằng LP. Block-cut message passing giảm chi phí xây dựng mô hình, không loại bỏ chi phí giải LP. Exact certificate sử dụng rational simplex dense; do đó chưa có tuyên bố về khả năng mở rộng quy mô lớn.
+
+Một hướng phát triển tiếp theo là đưa biến tổng
+
+\[
+\sigma=\Delta_0+\sum_i\Delta_i
+\]
+
+vào aggregate LP nhằm loại bỏ các hệ số lặp \(-a_j\) trên các nhánh ngoài root-block. Cấu trúc này có thể giảm số phần tử khác 0 xuống \(O(R+\sum_Bk_B^2)\), nhưng cần triển khai sparse exact storage và sparse rational simplex để chuyển lợi ích cấu trúc thành lợi ích tính toán thực tế.</WritingBlock>
+
+---
+
+## Tổng hợp trạng thái sau sáu hạng mục
+
+| Hạng mục | Kết quả | Đánh giá |
+|---|---|---|
+| A1 — Dual lifting | Đã có chứng minh tường minh equality dual objective | <badge color="success">Đạt về mặt suy luận</badge> |
+| B1 — Complexity | Đã tính lại chi phí đúng theo các vòng lặp và ma trận dense hiện tại | <badge color="success">Đã chuẩn hóa</badge> |
+| B2 — Sigma LP | Prototype exact chạy và dual nâng lên vertex LP thành công | <badge color="success">Đạt trên ca thử</badge> |
+| C1 — Benchmark | Có thiết kế benchmark và phép đo cấu trúc/solve ban đầu | <badge color="warning">Chưa đủ benchmark toàn diện</badge> |
+| D1 — Chương thuật toán | Đã có bản thảo học thuật trong cuộc trò chuyện | <badge color="success">Có bản nền</badge> |
+| E1 — Phản biện đối kháng | Không phát hiện phản ví dụ trong các trường hợp đã kiểm tra | <badge color="warning">Chưa có phản biện độc lập</badge> |
+
+### Một chỉnh sửa ký hiệu cho bản thảo D1
+
+Trong WritingBlock, ký hiệu \(S_i\subseteq B(j)\) ở hai công thức aggregate nên được thay bằng:
+
+\[
+x_i\in V(B(j))\setminus\{r\}.
+\]
+
+Lý do: \(S_i\) là toàn bộ nhánh treo gắn tại \(x_i\), không phải một tập con của block \(B(j)\). Chỉ attachment vertex \(x_i\) thuộc block. Đây là chỉnh sửa ký hiệu, không làm thay đổi công thức hay kết quả chứng minh.
+
+### Những điểm còn chặn việc xác nhận hoàn tất
+
+1. Tài liệu certificate gate vẫn có mô tả cũ về dual lifting.
+2. Cần triển khai sparse exact storage và rational simplex thực sự; prototype \(\sigma\) chưa thay thế được bộ giải dense.
+3. Cần benchmark nhiều họ đồ thị, nhiều kích thước, có đo bộ nhớ và thống kê nhiều lượt.
+4. Cần có Farkas certificate nếu muốn xuất chứng nhận vô nghiệm độc lập, thay vì chỉ trả trạng thái từ Phase I.
+5. Cần một vòng phản biện toán học độc lập.
+
+**Đánh giá cuối lượt:** nền tảng toán học của thuật toán đã chặt chẽ hơn; mô hình \(\sigma\) có tiềm năng giảm đáng kể mật độ LP khi target kề nhiều root-block. Tuy nhiên, tôi chưa nâng tỷ lệ sẵn sàng nộp lên trên 90% một cách có căn cứ, vì benchmark đầy đủ, sparse exact và phản biện độc lập còn thiếu.
+
+Không có tệp nào được tạo, sửa, xuất hoặc ghi đè. Baseline vẫn nguyên trạng.

@@ -1,0 +1,180 @@
+Tôi đã tiếp tục làm các công việc có thể hoàn thành bằng cách kiểm tra tài liệu, đối chiếu mã nguồn và chuẩn bị hồ sơ C3. **Có tiến triển thực chất, dù chưa thể chạy benchmark hoặc kiểm thử thực thi.**
+
+Điểm quan trọng: tôi không sửa bất kỳ baseline hay candidate đã nghiệm thu nào. Toàn bộ tài liệu mới được đặt trong một workspace riêng.
+
+# 1. Những công việc đã hoàn thành
+
+## A. Kiểm tra tính toàn vẹn archive C2
+
+<badge color="success">Đạt kiểm tra intake</badge>
+
+Tôi đã mở và kiểm tra trực tiếp archive C2:
+
+`Thesis01_v1.1.2_C2_parametric_driver_candidate(2).zip`
+
+Kết quả:
+
+| Hạng mục | Kết quả |
+|---|---:|
+| SHA-256 archive | Khớp hash đã xác nhận |
+| Số tệp được giải nén | 115 |
+| Số tệp payload trong manifest | 113 |
+| Kiểm tra SHA-256 và kích thước payload | <badge color="success">113/113 PASS</badge> |
+| Kiểm tra hash của MANIFEST.md | PASS |
+| So sánh mã nguồn với `build/lib` | 9/9 module khớp |
+
+SHA-256 archive:
+
+`3960df506e3047fadcde3e1bc4dfe9bf743c73cf3eb81273f20620869b0dd694`
+
+Đây là kết quả kiểm tra mới trong lượt này, không phải chỉ sử dụng báo cáo lịch sử.
+
+## B. Rà soát nội dung C1 và C2
+
+Tôi đã đọc trực tiếp tài liệu thiết kế và mã nguồn `parametric_blocks.py`, `parametric_driver.py`.
+
+Các điểm đã xác nhận về mặt tĩnh:
+
+- C2 giải master bằng số học hữu tỉ.
+- Các cận trên hữu hạn được đưa thành ràng buộc chính xác.
+- C1 giải các block subproblem bằng `Fraction`.
+- C2 kiểm tra bảo toàn \(\sigma_B\), các bất đẳng thức median cục bộ và đồng nhất thức objective.
+- Lỗi pivot limit không bị đánh đồng với infeasibility.
+- C2 thực hiện một lần giải coupled master rồi giải các block subproblem độc lập, không phải iterative Benders.
+
+Tôi cũng ghi lại ba giới hạn cần diễn đạt chính xác trong luận văn:
+
+1. `certificate` của C2 là bản tóm tắt các hậu điều kiện đã kiểm tra, không phải một chứng chỉ primal-dual độc lập có thể xuất ra và xác minh riêng.
+2. Hàm C2 trả kết quả recovery ở cấp tổng điều chỉnh nhánh; không tự nó tạo toàn bộ vector điều chỉnh tại từng đỉnh.
+3. Kiểm tra đối chiếu Vertex LP 32/32 được ghi trong báo cáo validation là bằng chứng từ test campaign, không phải phép kiểm tra được chạy bên trong mọi lần gọi API C2.
+
+Đây là rà soát mã nguồn, chưa phải xác nhận bằng chạy thực tế.
+
+## C. Phát hiện tài liệu readiness cũ cần được thay thế
+
+Tài liệu readiness v1.1.2 ghi nhận 120 test. Các báo cáo phát triển sau đó lần lượt ghi nhận:
+
+- C1: 144 test.
+- C2: 155 test.
+
+Các số liệu này nhất quán với việc C2 bổ sung 11 test trên nền 144 test C1. Tuy nhiên, 155 vẫn là kết quả lịch sử được ghi trong báo cáo, chưa được chạy lại trong lượt này.
+
+Tôi đã ghi nhận rằng báo cáo readiness cũ phải được xem là ảnh chụp trạng thái lịch sử, không nên dùng làm báo cáo tổng hợp hiện tại.
+
+## D. Chuẩn bị hoàn chỉnh bộ hồ sơ tiền benchmark C3
+
+<badge color="success">Đã tạo 5 tài liệu</badge>
+
+<box border radius="lg" padding={3} gap={3}>
+  **Thesis01 — C3 Preflight Bundle**
+
+  <text color="secondary" size="xs">Gói chuẩn bị C3, không phải candidate C3 đã benchmark.</text>
+  <button block onClick={() => GenUI.openUrl("sandbox:/mnt/data/Thesis01_C3_preflight_bundle.zip")}>
+    <icon name="download" size="sm"/> Tải bộ hồ sơ C3
+  </button>
+  <text color="secondary" size="xs" tabularNums>SHA-256: `80312f9b2eb4bb39acc4d77b2f01c1e786368bfdd6ca90129c58a821d51856c0`</text>
+  <divider color="subtle"/>
+  **Các tài liệu bên trong**
+
+  1. [C3 Benchmark Protocol](sandbox:/mnt/data/Thesis01_C3_preflight/C3_BENCHMARK_PROTOCOL.md) — thiết kế benchmark small, medium, large; dữ liệu, chỉ số, quy trình đo và tiêu chuẩn nghiệm thu.
+  2. [C3 Intake and Gap Audit](sandbox:/mnt/data/Thesis01_C3_preflight/C3_INTAKE_AND_GAP_AUDIT.md) — kiểm tra archive và những khoảng trống benchmark.
+  3. [Current Evidence Register](sandbox:/mnt/data/Thesis01_C3_preflight/CURRENT_EVIDENCE_REGISTER.md) — sổ đăng ký bằng chứng đã có và còn thiếu.
+  4. [Thesis Scope and Claim Boundaries](sandbox:/mnt/data/Thesis01_C3_preflight/THESIS_SCOPE_AND_CLAIM_BOUNDARIES.md) — khóa phạm vi khoa học, thuật ngữ và giới hạn tuyên bố.
+  5. [C1/C2 Static Implementation Review](sandbox:/mnt/data/Thesis01_C3_preflight/C1_C2_STATIC_IMPLEMENTATION_REVIEW.md) — rà soát mã nguồn C1/C2 ở cấp tĩnh.
+</box>
+
+Gói tài liệu đã được đóng ZIP và kiểm tra tính toàn vẹn.
+
+# 2. Những công việc đã được chuẩn bị nhưng chưa thể nghiệm thu
+
+Tôi đã chuẩn bị thiết kế C3 theo tám họ đồ thị:
+
+- Path và tree-like cactus.
+- Single cycle.
+- Bridge bouquet.
+- Cycle bouquet.
+- Chain of cycles.
+- Branching cactus.
+- Mixed cactus.
+- Các trường hợp biên.
+
+Kích thước dự kiến gồm \(n=25,50,100,200,400,800\).
+
+Các chỉ số đo được thiết kế tách riêng:
+
+- Thời gian dựng mô hình.
+- Thời gian giải numerical.
+- Thời gian exact master.
+- Thời gian từng block subproblem.
+- Thời gian recovery và verification.
+- Peak RSS.
+- Số biến, số hàng, nnz.
+- Độ dài bit của tử số và mẫu số.
+- Số pivot và trạng thái chứng nhận.
+
+Tôi cũng đã quy định cách xử lý timeout, pivot limit, memory limit và verification failure. Không trường hợp nào được tính nhầm thành PASS.
+
+**Nhưng chưa có bất kỳ benchmark C3 mới nào được chạy.** Chưa có raw JSON/CSV, biểu đồ hoặc kết quả large-scale mới. Vì vậy chưa thể tạo candidate C3 nghiệm thu.
+
+# 3. Những việc vẫn phải chờ công cụ thực thi
+
+| Công việc | Trạng thái |
+|---|---|
+| Fresh full pytest trên C2 | Chưa chạy |
+| Compileall trên C2 | Chưa chạy |
+| Benchmark small/medium/large | Chưa chạy |
+| Đo peak RSS | Chưa chạy |
+| Phân tích rational bit growth | Chưa chạy |
+| So sánh exact toàn pipeline | Chưa chạy |
+| Tạo candidate C3 có raw results | Chưa thể hoàn tất |
+| Xác nhận hiệu năng quy mô lớn | Chưa có bằng chứng |
+
+Ngoài ra, archive frozen baseline chính xác chưa có trong workspace hiện tại. Vì thế, khi benchmark cần đối chiếu trực tiếp với baseline, phải sử dụng đúng archive đã đóng băng và kiểm tra hash trước; không thay bằng fixture v1.0.10 hay một phiên bản khác.
+
+# 4. Tiến độ sau công việc này
+
+<box border radius="lg" padding={3} gap={2}>
+  **Trạng thái C3**
+  <row align="center" justify="between">
+    <text color="secondary" size="sm">Archive intake</text>
+    <badge color="success">Đã hoàn thành</badge>
+  </row>
+  <row align="center" justify="between">
+    <text color="secondary" size="sm">Static implementation review</text>
+    <badge color="success">Đã hoàn thành</badge>
+  </row>
+  <row align="center" justify="between">
+    <text color="secondary" size="sm">Benchmark protocol</text>
+    <badge color="success">Đã hoàn thành</badge>
+  </row>
+  <row align="center" justify="between">
+    <text color="secondary" size="sm">Fresh execution and benchmark</text>
+    <badge color="warning">Chưa thực hiện</badge>
+  </row>
+  <row align="center" justify="between">
+    <text color="secondary" size="sm">C3 candidate and acceptance</text>
+    <badge color="warning">Chưa thực hiện</badge>
+  </row>
+</box>
+
+Không nên chuyển sang C4 chỉ vì hồ sơ chuẩn bị C3 đã hoàn thành. Cổng benchmark và kiểm chứng thực tế vẫn còn mở.
+
+# 5. Tôi có thể tiếp tục làm gì trong lúc chờ công cụ thực thi?
+
+Tôi đề xuất tận dụng thời gian để rà soát sâu phần toán học và chuẩn bị nội dung luận văn, thay vì chỉ chờ.
+
+{@body const [next,setNext] = DIL.useState("math")}
+<box border radius="lg" padding={3} gap={3}>
+  **Chọn công việc tiếp theo**
+
+  <radio-group direction="col" value={next} onChange={setNext}>
+    <radio value="math">A — Audit đối kháng toàn bộ chứng minh B1–B7, C1 và C2; tìm lỗ hổng logic hoặc giả thiết còn thiếu. (Khuyến nghị)</radio>
+    <radio value="complexity">B — Hoàn thiện phân tích độ phức tạp và giới hạn thuật toán dựa trên mã nguồn hiện tại.</radio>
+    <radio value="chapter">C — Hoàn thiện bản thảo chương phương pháp và chương thiết kế thực nghiệm, không điền số liệu giả định.</radio>
+    <radio value="submission">D — Chuẩn bị checklist toàn bộ hồ sơ luận văn và điều kiện nộp.</radio>
+    <radio value="wait">E — Dừng các việc phụ, chờ công cụ thực thi để chạy C3 ngay.</radio>
+  </radio-group>
+  <button block onClick={()=>GenUI.issueNewTurn("Tiếp tục Thesis01 theo lựa chọn "+next+". Làm trên tài liệu/candidate riêng; giữ nguyên baseline, B, C1, C2. Chỉ đưa ra kết luận có căn cứ; phân biệt rõ audit tĩnh với kiểm chứng đã chạy; lỗi correctness phải xử lý trước khi chuyển bước.")}>Gửi lựa chọn</button>
+</box>
+
+**Kết luận:** trong lượt này, tôi đã hoàn tất phần chuẩn bị tài liệu, kiểm tra toàn vẹn C2 và rà soát tĩnh C1/C2. Đây là tiến triển có thể kiểm tra lại, nhưng không thay thế C3 benchmark. Mục tiêu 100% vẫn chưa được xác nhận và sẽ chỉ được công nhận khi đủ bằng chứng ở cả thuật toán lẫn toàn bộ luận văn. <MemoryCite />

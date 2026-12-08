@@ -1,0 +1,52 @@
+Thesis01 v1.1.2 — Gói C, C1 validation report
+Date: 2026-11-14
+Status: research candidate; initial C1 mathematical model and exact subproblem evaluator
+
+Scope implemented
+- Per-root-block groups G_x^B and exact aggregate bounds.
+- Normalized local median matrix K_B[q,x] = (a_q + a_x - d(q,x))/a_q.
+- Parametric LP value function F_B(T,sigma).
+- Exact Fraction evaluator for fixed (T,sigma).
+- Mathematical document: docs/PARAMETRIC_BLOCK_DECOMPOSITION_C1.md.
+
+Exact checks
+- Bridge root-block: K=[2], exact closed-form value and recovered witness.
+- Cycle root-block: nonnegative K, diagonal 2, exact value bounds.
+- Infeasible fixed-bound parameter pair returns +infinity.
+- Monotonicity test for fixed sigma and increasing T.
+- Exact residual identity between each B aggregate median row and
+  a_q * (K_B y_B - T).
+- Randomized residual identity on 30 seeded cactus instances.
+- 12 seeded cycle instances: exact block value witness, F_B >= |sigma|,
+  and objective no greater than a supplied feasible y.
+- Singleton graph: empty root-block family supported.
+- Master LP exact snapshot equality with the B aggregate LP, including a graph
+  with three root-blocks incident to the target.
+- Boolean parameter values rejected by exact input conversion.
+
+Commands and results are recorded after the complete suite run. This report
+must not be read as evidence of an algorithmic speedup or an external review.
+
+Known limitations
+- The F_B subproblem evaluator is exact but uses the existing dense tableau
+  simplex internally; it is not a sparse exact solver.
+- The master is assembled after eliminating `T` and `sigma_B`; an independent
+  nested decomposition driver/oracle iteration is not implemented.
+- No benchmark claim is made.
+- The theorem uses B3 branch compression and B5 hanging-branch dominance;
+  its domain remains cactus graphs and vertex medians under B's assumptions.
+
+Actual execution evidence (Python 3.13 runtime)
+- `PYTHONPATH=. pytest -q`: 144 passed in 11.71 s (working tree);
+  144 passed in 11.82 s (re-extracted final ZIP).
+- `python -m compileall -q thesis01 tests validation`: completed successfully.
+- `PYTHONPATH=. python validation/validate_block_cut_dp_exact.py`:
+  12/12 cases; exact vertex LP, edge-deletion aggregate LP, and block-cut DP
+  certificates all agreed.
+- `PYTHONPATH=. python validation/dual_lift_block_cut_preflight_stress.py`:
+  40/40 seeded cactus instances passed exact dual-lift audits.
+
+The 144-test suite includes the 14 new C1 tests and all 130 tests inherited
+from the accepted B candidate.
+- `pytest -q tests/test_parametric_blocks.py --cov=thesis01.parametric_blocks`:
+  14 passed; module statement coverage 89%.

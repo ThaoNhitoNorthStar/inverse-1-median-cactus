@@ -1,0 +1,67 @@
+Thesis01 v1.1.2 — technical readiness validation
+=================================================
+Execution date: 2026-11-13 (environment clock)
+Environment: Python 3.13.5, Linux x86_64, NetworkX 3.6.1, NumPy 2.3.5, SciPy 1.17.0
+
+Fresh verification after the v1.1.2 source change
+-------------------------------------------------
+- Full pytest suite: 120 passed (10.98 s after the dual-index optimization).
+- compileall: passed for thesis01, tests, scripts and validation.
+- Coverage run before final packaging: 120 passed; 82% total; block_cut_dp.py
+  92%; exact_graph_lp.py 87%; independent_verifier.py 83%.
+- Dual lift: replaced repeated nodes.index(vertex) scans by a single node_index
+  dictionary. This removes the avoidable O(n) lookup from each mapped vertex.
+  Full tests passed after this edit.
+
+Exact differential and adversarial evidence
+--------------------------------------------
+- Seed 20261112: 60 cases; 47 certified feasible, 13 exact infeasible, 0
+  unresolved, 0 objective mismatches across aggregate, vertex and DP paths.
+- Seed 20261113: 120 cases; 80 certified feasible, 40 exact infeasible, 0
+  unresolved, 0 objective mismatches across the three formulations.
+- Combined: 180 cases; 127 certified feasible, 53 exact infeasible, no
+  unresolved cases and no objective mismatches.
+- Seed 20261114: 250 cactus graphs, 3,000 rational mass vectors; 598 vectors
+  met the root-block median antecedent and all 598 passed exact all-vertex
+  dominance checking; 2,402 antecedent-failing vectors were skipped. No
+  counterexample. This is finite falsification evidence, not formal proof.
+- Rational half-grid oracle: 3/3 matched, 8,019 candidate vectors enumerated.
+- Integer exhaustive oracle: 3/3 matched, 610 feasible grid vectors checked.
+- Expanded dual-lift exact reconstruction: 8 feasible stress instances, n up
+  to 88, all exact optimal certificates with zero gap; one separate boundary
+  instance returned exact infeasibility. Largest reported case took 12.18 s.
+- Optimizer-free portable certificate example: checked=true, certified=true,
+  primal=4, dual=4, gap=0.
+
+Build/solve benchmark
+---------------------
+`BENCHMARK_BLOCK_CUT_DP_v1.1.2.json` records 7-repeat median build and solve
+measurements for small, medium, wide and deep cactus families (n=15,56,100,71).
+The DP builder had lower median build time in all four cases; LP dimensions
+matched and HiGHS objectives agreed exactly at reported float precision.
+The benchmark is local and finite; it is not a worst-case complexity claim.
+The numerical CSR path reduces dense materialization. Exact Fraction snapshots
+and rational simplex remain dense.
+
+Packaging and environment limits
+--------------------------------
+- This environment has Python 3.13.5 only; Python 3.11 and 3.12 matrix jobs
+  are configured in GitHub Actions but were not run locally. Hosted CI was not
+  executed from this environment.
+- Wheel built successfully with `pip wheel --no-deps --no-build-isolation`;
+  installed into an isolated target directory and public API imports passed.
+  Wheel SHA-256: `21f480af7da774b4cce9d2be007be136e473a788231ba3fda0d3352c70646f1a`.
+- No license has been assigned; do not redistribute publicly until the
+  rights-holder's license decision is recorded.
+- No proof-assistant formalization or independent external mathematical peer
+  review is claimed.
+- No sparse exact rational simplex or portable Farkas infeasibility witness
+  is implemented. Exact infeasible classification currently relies on the
+  rational Phase-I reconstruction status.
+
+Interpretation
+--------------
+The results support technical algorithm-candidate readiness above 90% under
+the explicit weighted rubric in docs/READINESS_ASSESSMENT_v1.1.2.md. They do
+not establish peer-reviewed publication readiness, formal verification,
+public redistribution clearance, or large-scale exact-solver performance.
