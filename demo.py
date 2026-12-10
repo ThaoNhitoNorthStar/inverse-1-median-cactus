@@ -1,10 +1,15 @@
-import inspect
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
-import thesis01.core as core
+ROOT = Path(__file__).resolve().parent
+SRC = str(ROOT / "src")
+sys.path.insert(0, SRC)
+os.environ["PYTHONPATH"] = SRC
+
+import networkx as nx
+from thesis01 import solve_inverse_cactus
 
 
 def main():
@@ -13,25 +18,26 @@ def main():
     print("=" * 65)
 
     # Đồ thị Cactus mẫu 7 đỉnh (1 chu trình 4 đỉnh + 1 cạnh cầu + 1 chu trình 3 đỉnh)
+    G = nx.Graph()
     edges = [
-        (0, 1, 2), (1, 2, 2), (2, 3, 2), (3, 0, 2),  # Chu trình 4 đỉnh chứa r = 0
-        (2, 4, 3),                                   # Cạnh cầu nối tại đỉnh khớp 2 và 4
-        (4, 5, 1), (5, 6, 1), (6, 4, 1),             # Chu trình 3 đỉnh
+        (0, 1, 2.0), (1, 2, 2.0), (2, 3, 2.0), (3, 0, 2.0),  # Chu trình 4 đỉnh chứa r = 0
+        (2, 4, 3.0),                                         # Cạnh cầu nối tại đỉnh khớp 2-4
+        (4, 5, 1.0), (5, 6, 1.0), (6, 4, 1.0),               # Chu trình 3 đỉnh
     ]
-    w = {0: 1, 1: 2, 2: 8, 3: 2, 4: 10, 5: 6, 6: 6}
-    l = {0: 1, 1: 1, 2: 2, 3: 1, 4: 2, 5: 1, 6: 1}
-    u = {0: 15, 1: 10, 2: 12, 3: 10, 4: 12, 5: 10, 6: 10}
+    for u, v, d in edges:
+        G.add_edge(u, v, length=d, weight=d)
+
+    w = {0: 1.0, 1: 2.0, 2: 8.0, 3: 2.0, 4: 10.0, 5: 6.0, 6: 6.0}
+    l = {0: 1.0, 1: 1.0, 2: 2.0, 3: 1.0, 4: 2.0, 5: 1.0, 6: 1.0}
+    u_bound = {0: 15.0, 1: 10.0, 2: 12.0, 3: 10.0, 4: 12.0, 5: 10.0, 6: 10.0}
     target_r = 0
 
-    print(f"[Bước 1 - Kiểm tra] Đỉnh đích r = {target_r} | n = {len(w)} đỉnh, m = {len(edges)} cạnh")
+    print(f"[Bước 1 - Kiểm tra] Đỉnh đích r = {target_r} | n = {G.number_of_nodes()} đỉnh, m = {G.number_of_edges()} cạnh")
     print(f"  - Trọng số ban đầu w_v : {w}")
-    print(f"  - Giới hạn [l_v, u_v]  : l = {l} | u = {u}\n")
+    print(f"  - Giới hạn [l_v, u_v]  : l = {l} | u = {u_bound}\n")
 
-    funcs = [name for name, _ in inspect.getmembers(core, inspect.isfunction) if not name.startswith("_")]
-    print(f"[Module lõi thesis01.core] Sẵn sàng với {len(funcs)} hàm xử lý.")
-
-    print("\n[Bước 2 -> 6] Đang chạy phân rã Block-Cut, giải sigma-LP & kiểm toán Dual Lifting...\n")
-    subprocess.run([sys.executable, "-m", "pytest", "tests/test_certification.py", "-v"])
+    print("[Bước 2 -> 6] Chạy bộ kiểm thử chứng nhận & kiểm toán hữu tỉ (pytest)...\n")
+    subprocess.run([sys.executable, "-m", "pytest", "tests/test_certification.py", "-v"], check=False)
 
 
 if __name__ == "__main__":
